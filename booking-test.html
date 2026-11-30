@@ -9,14 +9,11 @@
   <main>
     <a href="./" aria-label="학교생활지원 시스템 첫 화면"><img src="./src/school-mark.svg" alt="" width="32" height="32"></a>
     <h1>강의실 신청 테스트</h1>
-    <p>등록된 테스트 계정으로 로그인해 주세요.</p>
-    <form id="test-login">
-      <label>이메일 <input type="email" name="email" autocomplete="username" required></label>
-      <label>비밀번호 <input type="password" name="password" autocomplete="current-password" required></label>
-      <button type="submit">로그인</button>
-    </form>
+    <p>학교 Google 계정으로 로그인한 뒤 본인 계정을 등록해 주세요.</p>
+    <button type="button" id="test-login">학교 Google 계정으로 로그인</button>
     <button type="button" id="logout" hidden>로그아웃</button>
     <p id="auth-status" role="status"></p>
+    <button type="button" id="test-enroll" hidden>내 계정으로 테스트 시작</button>
     <form id="booking-test-form" hidden>
       <label>강의실 <select name="room" required>
         <option>강당</option><option>도서관</option><option>7-1</option>
