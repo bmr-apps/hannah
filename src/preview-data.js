@@ -2,7 +2,8 @@ const grade6Demo = new URLSearchParams(globalThis.location?.search ?? '').get('t
 const localToday = new Date();
 const demoDate = [localToday.getFullYear(), String(localToday.getMonth()+1).padStart(2,'0'),
   String(localToday.getDate()).padStart(2,'0')].join('-');
-const key = grade6Demo ? 'hannah:design-test:grade6:' + demoDate : 'hannah:design-test:v1';
+const trial = new URLSearchParams(globalThis.location?.search ?? '').get('test') === 'supabase-classroom';
+const key = trial ? 'hannah:classroom-supabase-trial' : grade6Demo ? 'hannah:design-test:grade6:' + demoDate : 'hannah:design-test:v1';
 
 function grade6Fixture() {
   const names = ['가온','나래','다온','라온','마루','보람','소담','아람','하늘','이든','초롱'];
@@ -24,6 +25,7 @@ function grade6Fixture() {
 }
 const app = {};
 const listeners = new Set();
+let trialState = { previewWeeklySettingsLoaded: true };
 
 const initialWeeklyAvailability = {
   "월": {
@@ -395,6 +397,7 @@ const initialWeeklyAvailability = {
 };
 
 function read() {
+  if (trial) return structuredClone(trialState);
   const stored = localStorage.getItem(key);
   const root = stored ? JSON.parse(stored) : grade6Demo ? grade6Fixture() : {adminPassword:'design-test-admin'};
   if (!stored && grade6Demo) localStorage.setItem(key, JSON.stringify(root));
@@ -428,7 +431,8 @@ function write(root, parts, value) {
     if (value == null) delete node[last];
     else Object.defineProperty(node, last, { value, writable: true, configurable: true, enumerable: true });
   }
-  localStorage.setItem(key, JSON.stringify(root));
+  if (trial) trialState = root;
+  else localStorage.setItem(key, JSON.stringify(root));
   publish();
 }
 const locked = operation => navigator.locks.request(key, operation);
@@ -466,3 +470,5 @@ export async function runTransaction(parts, update) {
     return { committed: true, snapshot: snapshot(next) };
   });
 }
+
+

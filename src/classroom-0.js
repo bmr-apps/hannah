@@ -4108,6 +4108,19 @@ installOriginalEvents();
     }
 
     async function init(){ try{ await _ensureLoadedAndRender(); } catch(e){ console.error('init 오류', e); } }
+    if (new URLSearchParams(location.search).get('test') === 'supabase-classroom') {
+      window.bookClassroom = window.attemptDeleteBooking = () => {};
+      import('./classroom-supabase-trial.js').then(({ connectClassroomTrial }) => {
+        connectClassroomTrial({
+          selectedDateKey: () => selectedDate && getDateKey(selectedDate),
+          apply: async data => {
+            await Promise.all(Object.entries(data).map(([key, value]) => set(ref(database, key), value)));
+            safeRender(renderCalendar);
+            safeRender(renderClassrooms);
+          }
+        });
+      }).catch(error => console.error('강의실 테스트 연결 오류', error));
+    }
     init();
 
     // 디버그 전역
