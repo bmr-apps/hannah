@@ -23,9 +23,67 @@ export function connectClassroomTrial({ apply, selectedDateKey }) {
   const name = document.getElementById('userName');
   name.readOnly = true;
   document.getElementById('userPassword').disabled = true;
-  for (const id of ['adminToggleBtn', 'biblePageBtn', 'userTabChromebook']) {
+  for (const id of ['adminToggleBtn', 'biblePageBtn', 'userCbContent']) {
     document.getElementById(id).classList.add('hidden');
   }
+
+  const chromebook = document.createElement('form');
+  chromebook.className = 'space-y-3';
+  chromebook.hidden = true;
+  const fields = ['9교시', '10교시'].map(period => {
+    const label = document.createElement('label');
+    label.className = 'block';
+    label.textContent = period + ' 사용 목적';
+    const input = document.createElement('input');
+    input.className = 'mt-1 block w-full rounded border px-3 py-2';
+    label.append(input);
+    chromebook.append(label);
+    return input;
+  });
+  const saveDevice = document.createElement('button');
+  saveDevice.type = 'submit';
+  saveDevice.className = 'rounded bg-cyan-600 px-4 py-2 text-white';
+  saveDevice.textContent = '크롬북 신청 저장';
+  const deviceStatus = document.createElement('p');
+  deviceStatus.setAttribute('role', 'status');
+  chromebook.append(saveDevice, deviceStatus);
+  document.getElementById('userCbContent').after(chromebook);
+
+  async function loadChromebook(current) {
+    const dayParts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date());
+    const day = ['year', 'month', 'day'].map(part => dayParts.find(item => item.type === part).value).join('-');
+    const { data, error } = await supabase.from('chromebook_trial_requests')
+      .select('purpose9,purpose10').eq('booking_date', day).maybeSingle();
+    if (current !== revision) return;
+    if (error) throw error;
+    fields[0].value = data?.purpose9 ?? '';
+    fields[1].value = data?.purpose10 ?? '';
+    chromebook.hidden = false;
+  }
+
+  chromebook.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!settings || saveDevice.disabled) return;
+    const current = revision;
+    saveDevice.disabled = true;
+    try {
+      const { error } = await supabase.rpc('save_chromebook_trial_request', {
+        requested_purpose9: fields[0].value, requested_purpose10: fields[1].value
+      });
+      if (current !== revision) return;
+      if (error) throw error;
+      await loadChromebook(current);
+      if (current === revision) deviceStatus.textContent = '크롬북 신청을 저장했습니다.';
+    } catch (error) {
+      if (current === revision) deviceStatus.textContent = error.code === '23514'
+        ? '크롬북 신청 시간은 오전 8시부터 오후 11시 35분까지입니다.'
+        : '크롬북 신청 저장 여부를 확인하지 못했습니다. 새로고침 후 확인해 주세요.';
+    } finally {
+      saveDevice.disabled = false;
+    }
+  });
 
   function show(message) { status.textContent = message; }
   async function refresh(current) {
@@ -61,6 +119,9 @@ export function connectClassroomTrial({ apply, selectedDateKey }) {
     settings = undefined;
     bookings = {};
     name.value = '';
+    chromebook.hidden = true;
+    chromebook.reset();
+    deviceStatus.textContent = '';
     button.textContent = user ? '학교 계정 로그아웃' : '학교 Google 계정으로 로그인';
     show(user ? '테스트 설정을 불러오는 중입니다.' : '학교 계정으로 로그인하면 본인의 가상 신청만 조회됩니다.');
     void apply({ bookings: {} });
@@ -74,6 +135,11 @@ export function connectClassroomTrial({ apply, selectedDateKey }) {
         settings = data;
         await refresh(current);
         if (current === revision) show('Supabase 테스트에 연결되었습니다. 이 화면에는 본인의 가상 신청만 표시됩니다.');
+        try {
+          await loadChromebook(current);
+        } catch {
+          if (current === revision) show('강의실 테스트에 연결됐지만 크롬북 신청 내역을 불러오지 못했습니다.');
+        }
       } catch (error) {
         if (current === revision) {
           settings = undefined;
