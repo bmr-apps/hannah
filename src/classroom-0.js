@@ -3265,6 +3265,11 @@ installOriginalEvents();
       userNameEl.addEventListener('input', () => {
         const e = document.getElementById('nameError');
         if (e) { e.classList.add('hidden'); e.textContent = ''; }
+        if (cbAuthVerified && userNameEl.value.trim() !== cbAuthName) {
+          cbAuthVerified = false;
+          const previousForm = document.getElementById('userCbContent');
+          previousForm?.replaceChildren();
+        }
         // 소문자 알파벳 suffix → 대문자 자동 변환
         if (!composingUserName) {
           const cur = userNameEl.value;
