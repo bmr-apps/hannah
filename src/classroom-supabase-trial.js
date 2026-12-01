@@ -19,6 +19,99 @@ export function connectClassroomTrial({ apply, selectedDateKey }) {
   let settings;
   let bookings = {};
   let busy = false;
+  const availabilityPanel = document.createElement('details');
+  availabilityPanel.className = 'mt-3';
+  availabilityPanel.hidden = true;
+  const availabilityTitle = document.createElement('summary');
+  availabilityTitle.textContent = '테스트용 신청 허용 설정';
+  const availabilityForm = document.createElement('form');
+  availabilityForm.className = 'mt-3 space-y-3';
+  const weekday = document.createElement('select');
+  weekday.setAttribute('aria-label', '정기 설정 요일');
+  for (const day of '일월화수목금토') weekday.add(new Option(day + '요일', day));
+  const date = document.createElement('input');
+  date.type = 'date';
+  date.setAttribute('aria-label', '임시 설정 날짜');
+  const grid = document.createElement('div');
+  grid.className = 'space-y-2';
+  const saveAvailability = document.createElement('button');
+  saveAvailability.textContent = '테스트 설정 저장';
+  saveAvailability.type = 'submit';
+  const clearTemporary = document.createElement('button');
+  clearTemporary.textContent = '날짜별 임시 설정 해제';
+  clearTemporary.type = 'button';
+  for (const control of [weekday, date, saveAvailability, clearTemporary]) {
+    control.className = 'rounded border px-2 py-1';
+  }
+  const availabilityStatus = document.createElement('p');
+  availabilityStatus.setAttribute('role', 'status');
+  availabilityForm.append(weekday, date, grid, saveAvailability, clearTemporary, availabilityStatus);
+  availabilityPanel.append(availabilityTitle, availabilityForm);
+  panel.append(availabilityPanel);
+
+  function renderAvailability() {
+    grid.replaceChildren();
+    clearTemporary.disabled = !date.value;
+    const day = date.value
+      ? '일월화수목금토'[new Date(date.value + 'T12:00:00').getDay()]
+      : weekday.value;
+    const values = settings?.tempAvailability?.[date.value] ?? settings?.baseWeeklyAvailability?.[day];
+    for (const room of settings?.classrooms ?? []) {
+      const row = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      legend.textContent = room;
+      row.append(legend);
+      for (const period of ['9교시', '10교시', '저녁1교시', '저녁2교시']) {
+        const label = document.createElement('label');
+        label.className = 'mr-3 inline-block';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.dataset.room = room;
+        box.dataset.period = period;
+        box.checked = values?.[room]?.[period] === true;
+        label.append(box, ' ' + period);
+        row.append(label);
+      }
+      grid.append(row);
+    }
+  }
+  weekday.addEventListener('change', () => {
+    date.value = '';
+    renderAvailability();
+  });
+  date.addEventListener('change', renderAvailability);
+  async function storeAvailability(values) {
+    if (!settings || saveAvailability.disabled) return;
+    const current = revision;
+    saveAvailability.disabled = true;
+    availabilityStatus.textContent = '저장 중입니다.';
+    try {
+      const { error } = await supabase.rpc('save_classroom_trial_availability', {
+        target_day: date.value || weekday.value, availability: values
+      });
+      if (error) throw error;
+      const { data, error: loadError } = await supabase.rpc('start_classroom_trial');
+      if (loadError) throw loadError;
+      if (current !== revision) return;
+      settings = data;
+      await refresh(current);
+      renderAvailability();
+      availabilityStatus.textContent = '학교 Supabase에 테스트 설정을 저장했습니다.';
+    } catch {
+      if (current === revision) availabilityStatus.textContent = '설정 저장 또는 조회에 실패했습니다. 새로고침 후 확인해 주세요.';
+    } finally {
+      saveAvailability.disabled = false;
+    }
+  }
+  availabilityForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const values = Object.create(null);
+    for (const field of grid.querySelectorAll('input')) {
+      (values[field.dataset.room] ??= {})[field.dataset.period] = field.checked;
+    }
+    void storeAvailability(values);
+  });
+  clearTemporary.addEventListener('click', () => { if (date.value) void storeAvailability(null); });
   const alias = '7가상학생';
   const name = document.getElementById('userName');
   name.readOnly = true;
@@ -117,6 +210,8 @@ export function connectClassroomTrial({ apply, selectedDateKey }) {
     user = next;
     const current = ++revision;
     settings = undefined;
+    availabilityPanel.hidden = true;
+    availabilityStatus.textContent = '';
     bookings = {};
     name.value = '';
     chromebook.hidden = true;
@@ -139,6 +234,11 @@ export function connectClassroomTrial({ apply, selectedDateKey }) {
           await loadChromebook(current);
         } catch {
           if (current === revision) show('강의실 테스트에 연결됐지만 크롬북 신청 내역을 불러오지 못했습니다.');
+        }
+        const { data: canEdit } = await supabase.rpc('can_edit_classroom_trial_settings');
+        if (current === revision && canEdit === true) {
+          renderAvailability();
+          availabilityPanel.hidden = false;
         }
       } catch (error) {
         if (current === revision) {
