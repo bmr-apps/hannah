@@ -47,6 +47,15 @@ export function clearStaleAdminFlags() {
   } catch { /* 무시 */ }
 }
 
+// 원래 화면 코드가 버튼에 기능을 연결한 뒤에 실행한다.
+// 구글 로그인에서 돌아온 직후에는 관리자 확인(네트워크)을 기다리는 사이 load 이벤트가 이미 지나가
+// 있을 수 있으므로, 이미 지났으면 바로 예약한다.
+function afterPageStarts(fn) {
+  const go = () => setTimeout(fn, 300);
+  if (document.readyState === 'complete') go();
+  else window.addEventListener('load', go, { once: true });
+}
+
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 // ── 메인 화면(index) ────────────────────────────────────────────────────
@@ -84,7 +93,7 @@ export function setupIndexAdmin() {
   document.getElementById('logoutBtn')?.addEventListener('click', () => { signOutHere(); status = { email: null, is_admin: false, is_developer: false }; });
 
   if (takeIntent() === 'index') {
-    if (status.is_admin) window.addEventListener('load', () => setTimeout(enter, 200), { once: true });
+    if (status.is_admin) afterPageStarts(enter);
     else { form.classList.remove('hidden'); explain(); }
   }
   if (status.is_admin) setupAdminTools(document.getElementById('adminDashboard'));
@@ -102,11 +111,12 @@ export function setupCleaningAdmin() {
     }
     return nativePrompt(message, def);
   };
-  window.addEventListener('load', () => {
+  const intent = takeIntent();
+  afterPageStarts(() => {
     const logout = window.__adminLogout;
     if (typeof logout === 'function') window.__adminLogout = (...a) => { signOutHere(); return logout(...a); };
-    if (takeIntent() === 'cleaning' && status.is_admin) setTimeout(() => window.__requestAdminLogin?.(), 200);
-  }, { once: true });
+    if (intent === 'cleaning' && status.is_admin) window.__requestAdminLogin?.();
+  });
 }
 
 // ── 관리자 도구: 관리자 계정 관리 · Firebase 데이터 가져오기 ──────────────
