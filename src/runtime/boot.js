@@ -1,0 +1,14 @@
+// 변환된 원래 화면 코드보다 먼저 실행된다(첫 번째 import).
+// 이 모듈의 최상위 await 가 끝나야 원래 코드가 시작되므로, 관리자 여부를 미리 알아 두고
+// 남아 있는 잘못된 관리자 표시를 정리한 뒤에 원래 코드가 그 값을 읽게 된다.
+import './compat.js';
+import { whenReady } from './rtdb.js';
+import { loadAdminStatus, clearStaleAdminFlags, setupIndexAdmin, setupCleaningAdmin } from './admin.js';
+
+whenReady();
+await loadAdminStatus();
+clearStaleAdminFlags();
+
+const page = document.documentElement.dataset.page;
+if (page === 'index') setupIndexAdmin();
+if (page === 'cleaning') setupCleaningAdmin();

@@ -1,12 +1,526 @@
-import { encodeAction, installOriginalEvents } from './original-events.js';
-installOriginalEvents();
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>학교생활지원 시스템(4.7)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    button[disabled]{ cursor:not-allowed; opacity:0.7; }
+    .small{ font-size:0.85rem; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-7xl mx-auto p-6">
+    <div class="bg-white rounded-lg shadow-lg p-6">
+      <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-gray-800 cursor-pointer hover:text-blue-700 transition-colors" onclick="location.reload()">학교생활지원 시스템</h1>
+        <div class="flex items-center space-x-2">
+          <a href="cleaning_duty_3.html" target="_blank" rel="noopener" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 inline-block">🧹 청소 당번표</a>
+          <button id="biblePageBtn" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">📖 성경읽기</button>
+          <button id="adminToggleBtn" class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">관리자 로그인</button>
+          <button id="logoutBtn" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 hidden">로그아웃</button>
+        </div>
+      </div>
 
-    import { initializeApp } from './preview-data.js';
-    import { getDatabase, ref, set, get, onValue, runTransaction } from './preview-data.js';
-    import { getAuth, signInAnonymously } from './preview-data.js';
+      <!-- 관리자 로그인 -->
+      <div id="adminLoginForm" class="mb-8 max-w-md mx-auto hidden">
+        <div class="bg-gray-50 p-6 rounded-lg">
+          <h2 class="text-xl font-bold mb-4 text-center">관리자 로그인</h2>
+          <div class="space-y-4">
+            <input type="text" id="adminId" placeholder="admin" class="w-full px-4 py-2 border border-gray-300 rounded">
+            <input type="password" id="adminPassword" placeholder="비밀번호" class="w-full px-4 py-2 border border-gray-300 rounded">
+            <button id="loginBtn" class="w-full px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">로그인</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 관리자 대시보드 -->
+      <div id="adminDashboard" class="hidden">
+        <h2 class="text-2xl font-bold mb-6">관리자 대시보드</h2>
+        <div class="grid grid-cols-10 gap-2 mb-6" style="word-break:keep-all;">
+          <button id="passwordChangeBtn" class="px-2 py-2 bg-orange-600 text-white rounded hover:bg-orange-700">비밀번호 변경</button>
+          <button id="attendanceBtn" class="px-2 py-2 bg-purple-600 text-white rounded hover:bg-purple-700">인원체크</button>
+          <button id="timeSettingsBtn" class="px-2 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">시간 설정</button>
+          <button id="addClassroomBtn" class="px-2 py-2 bg-green-600 text-white rounded hover:bg-green-700">강의실 추가</button>
+          <button id="scheduleNotesBtn" class="px-2 py-2 bg-pink-600 text-white rounded hover:bg-pink-700">정기 특이사항</button>
+          <button id="availabilityBtn" class="px-2 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700">요일별 신청허용 설정</button>
+          <button id="chromebookBtn" class="px-2 py-2 bg-cyan-600 text-white rounded hover:bg-cyan-700">💻 크롬북 신청</button>
+          <button id="historyBtn" class="px-2 py-2 bg-teal-600 text-white rounded hover:bg-teal-700">이전 기록</button>
+          <button id="todayBookingsBtn" class="px-2 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">금일 신청현황</button>
+          <button id="bibleAdminBtn" class="px-2 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">성경읽기</button>
+        </div>
+
+        <!-- 성경읽기 관리자 패널 -->
+        <div id="bibleAdminPanel" class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg hidden">
+          <h3 class="text-lg font-bold mb-4 text-blue-800">성경읽기 현황</h3>
+          <!-- 기간 설정 -->
+          <div class="mb-4 p-3 bg-white border border-blue-200 rounded-lg flex flex-wrap items-end gap-3">
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">시작일</label>
+              <div class="flex gap-1 items-center">
+                <select id="bibleStartY" class="px-2 py-1.5 border border-gray-300 rounded text-sm focus:border-blue-400 focus:outline-none"></select>
+                <span class="text-gray-400 text-xs">년</span>
+                <select id="bibleStartM" class="px-2 py-1.5 border border-gray-300 rounded text-sm focus:border-blue-400 focus:outline-none"></select>
+                <span class="text-gray-400 text-xs">월</span>
+                <select id="bibleStartD" class="px-2 py-1.5 border border-gray-300 rounded text-sm focus:border-blue-400 focus:outline-none"></select>
+                <span class="text-gray-400 text-xs">일</span>
+              </div>
+            </div>
+            <span class="text-gray-400 text-sm pb-1">~</span>
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">종료일</label>
+              <div class="flex gap-1 items-center">
+                <select id="bibleEndY" class="px-2 py-1.5 border border-gray-300 rounded text-sm focus:border-blue-400 focus:outline-none"></select>
+                <span class="text-gray-400 text-xs">년</span>
+                <select id="bibleEndM" class="px-2 py-1.5 border border-gray-300 rounded text-sm focus:border-blue-400 focus:outline-none"></select>
+                <span class="text-gray-400 text-xs">월</span>
+                <select id="bibleEndD" class="px-2 py-1.5 border border-gray-300 rounded text-sm focus:border-blue-400 focus:outline-none"></select>
+                <span class="text-gray-400 text-xs">일</span>
+              </div>
+            </div>
+            <button onclick="window.applyBibleRange()" class="px-4 py-1.5 bg-blue-600 text-white text-sm font-bold rounded hover:bg-blue-700">조회</button>
+            <button onclick="window.clearBibleRange()" class="px-3 py-1.5 bg-gray-200 text-gray-600 text-sm rounded hover:bg-gray-300">전체</button>
+            <button onclick="window.downloadBibleExcel()" class="px-3 py-1.5 bg-green-600 text-white text-sm font-bold rounded hover:bg-green-700">📥 엑셀 다운로드</button>
+            <div id="bibleRangeLabel" class="text-sm text-blue-700 font-medium hidden"></div>
+          </div>
+          <div id="bibleAdminList"></div>
+        </div>
+
+        <div id="passwordChangePanel" class="mb-6 p-4 bg-orange-50 border border-orange-200 rounded-lg hidden">
+          <h3 class="text-lg font-bold mb-4">관리자 비밀번호 변경</h3>
+          <div class="space-y-3">
+            <input type="password" id="currentPassword" placeholder="현재 비밀번호" class="w-full px-3 py-2 border rounded">
+            <input type="password" id="newPassword" placeholder="새 비밀번호" class="w-full px-3 py-2 border rounded">
+            <input type="password" id="confirmPassword" placeholder="비밀번호 확인" class="w-full px-3 py-2 border rounded">
+            <button id="changePasswordBtn" class="w-full px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700">변경</button>
+          </div>
+        </div>
+
+        <!-- 인원체크 패널 -->
+        <div id="attendancePanel" class="mb-6 p-4 bg-purple-50 border border-purple-200 rounded-lg hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">인원체크</h3>
+            <div class="text-xs text-gray-500" id="attendanceDayLabel"></div>
+          </div>
+
+          <!-- 요일 탭 -->
+          <div class="flex gap-2 mb-4">
+            <button id="tabMonWed" onclick="window.switchRosterTab('monwed')"
+              class="px-4 py-2 rounded-lg text-sm font-medium border transition-all">
+              월·수 명단
+            </button>
+            <button id="tabTueThu" onclick="window.switchRosterTab('tuethu')"
+              class="px-4 py-2 rounded-lg text-sm font-medium border transition-all">
+              화·목 명단
+            </button>
+          </div>
+
+          <!-- 엑셀 업로드 영역 -->
+          <div class="mb-4 p-3 bg-white border border-purple-200 rounded-lg">
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="text-sm font-medium text-gray-700">명단 업로드.xlsx (학년·반·번호·이름):</label>
+              <input type="file" id="rosterFileInput" accept=".xlsx,.xls"
+                class="text-sm text-gray-600 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200 cursor-pointer">
+              <button id="clearRosterBtn" class="px-3 py-1 bg-red-100 text-red-600 text-sm rounded hover:bg-red-200">명단 초기화</button>
+            </div>
+            <p id="rosterStatus" class="text-xs text-gray-500 mt-2"></p>
+          </div>
+
+          <!-- 출석 현황 요약 -->
+          <div id="attendanceSummary" class="mb-4 grid grid-cols-4 gap-2 hidden"></div>
+
+          <!-- 학년·반별 명단 -->
+          <div id="attendanceList" class="space-y-4"></div>
+        </div>
+
+        <div id="timeSettingsPanel" class="mb-6 p-4 bg-indigo-50 border border-indigo-200 rounded-lg hidden">
+          <h3 class="text-lg font-bold mb-4">신청 시간 설정</h3>
+          <div class="grid grid-cols-3 gap-6">
+            <div>
+              <h4 class="font-semibold mb-2 text-blue-700">🏫 강의실 — 9교시, 10교시</h4>
+              <label class="block text-sm mb-1">시작 시간</label>
+              <input type="time" id="regularStart" value="12:55" class="w-full px-3 py-2 border rounded mb-3">
+              <label class="block text-sm mb-1">마감 시간</label>
+              <input type="time" id="regularEnd" value="23:35" class="w-full px-3 py-2 border rounded">
+            </div>
+            <div>
+              <h4 class="font-semibold mb-2 text-blue-700">🏫 강의실 — 저녁1교시, 저녁2교시</h4>
+              <label class="block text-sm mb-1">시작 시간</label>
+              <input type="time" id="eveningStart" value="16:00" class="w-full px-3 py-2 border rounded mb-3">
+              <label class="block text-sm mb-1">마감 시간</label>
+              <input type="time" id="eveningEnd" value="20:00" class="w-full px-3 py-2 border rounded">
+            </div>
+            <div class="border-l-2 border-cyan-300 pl-6">
+              <h4 class="font-semibold mb-2 text-cyan-700">💻 크롬북 — 9교시, 10교시</h4>
+              <label class="block text-sm mb-1">시작 시간</label>
+              <input type="time" id="cbStart" value="08:00" class="w-full px-3 py-2 border border-cyan-300 rounded mb-3 focus:border-cyan-500">
+              <label class="block text-sm mb-1">마감 시간</label>
+              <input type="time" id="cbEnd" value="23:35" class="w-full px-3 py-2 border border-cyan-300 rounded focus:border-cyan-500">
+              <p class="text-xs text-gray-400 mt-2">이 시간 외에는 학생이 크롬북 신청 불가</p>
+            </div>
+          </div>
+          <button id="saveTimeSettingsBtn" class="mt-4 w-full px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">저장</button>
+        </div>
+
+        <div id="addClassroomPanel" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg hidden">
+          <h3 class="text-lg font-bold mb-4">강의실 추가 / 목록</h3>
+          <div class="space-y-3">
+            <input type="text" id="newClassroomName" placeholder="강의실 이름 (예: 301호)" class="w-full px-3 py-2 border rounded">
+            <button id="addClassroomConfirmBtn" class="w-full px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">추가</button>
+            <div id="classroomList" class="mt-3 space-y-2"></div>
+          </div>
+        </div>
+
+        <div id="scheduleNotesPanel" class="mb-6 p-4 bg-pink-50 border border-pink-200 rounded-lg hidden">
+          <h3 class="text-lg font-bold mb-4">정기 특이사항 관리</h3>
+          <div class="space-y-3">
+            <select id="noteDay" class="w-full px-3 py-2 border rounded">
+              <option value="">요일 선택</option><option value="월">월요일</option><option value="화">화요일</option><option value="수">수요일</option><option value="목">목요일</option><option value="금">금요일</option>
+            </select>
+            <select id="noteClassroom" class="w-full px-3 py-2 border rounded">
+              <option value="">강의실 선택</option>
+            </select>
+            <select id="noteTimeSlot" class="w-full px-3 py-2 border rounded">
+              <option value="">시간 선택</option><option value="9교시">9교시</option><option value="10교시">10교시</option><option value="저녁1교시">저녁1교시</option><option value="저녁2교시">저녁2교시</option>
+            </select>
+            <input type="text" id="noteContent" placeholder="특이사항 입력" class="w-full px-3 py-2 border rounded">
+            <button id="saveNoteBtn" class="w-full px-4 py-2 bg-pink-600 text-white rounded hover:bg-pink-700">저장</button>
+            <div id="notesListContainer" class="mt-4 space-y-2"></div>
+          </div>
+        </div>
+
+        <div id="availabilityPanel" class="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg hidden">
+          <h3 class="text-lg font-bold mb-4">요일별 신청 허용 설정</h3>
+
+          <!-- 목요일 규칙 적용 요일 선택 -->
+          <div class="mb-5 p-4 bg-orange-50 border border-orange-300 rounded-lg">
+            <p class="text-sm font-bold text-orange-800 mb-2">📌 목요일 규칙 적용 요일</p>
+            <p class="text-xs text-gray-600 mb-3">도서관 저녁1·2교시, 강당 저녁2교시 특수 허용 규칙을 어느 요일에 적용할지 설정합니다.<br>목요일 규칙을 적용할 날짜를 지정하면, 지정된 날짜에만 적용되고 나머지 날은 목요일에만 적용됩니다.</p>
+            <div class="flex flex-wrap gap-2 items-center mb-2">
+              <span class="text-sm text-gray-600">날짜 추가:</span>
+              <input type="date" id="thursdayRuleDateInput" class="px-2 py-1 border rounded text-sm">
+              <button onclick="window.addThuRuleDate()" class="px-3 py-1 bg-orange-500 text-white text-sm font-bold rounded hover:bg-orange-600">+ 추가</button>
+              <button onclick="window.clearThuRuleDay()" class="px-3 py-1 bg-gray-400 text-white text-sm font-bold rounded hover:bg-gray-500">전체 삭제</button>
+              <span id="thuRuleSaveMsg" class="text-xs text-green-600 hidden">✅ 저장됨</span>
+            </div>
+            <div id="thuRuleDateTags" class="flex flex-wrap gap-2 min-h-8"></div>
+            <p class="text-xs text-orange-700 mt-2" id="thursdayRuleStatus"></p>
+          </div>
+
+          <!-- 탭 -->
+          <div class="flex gap-2 mb-4">
+            <button id="availTabBase" onclick="window.switchAvailTab('base')"
+              class="px-4 py-2 text-sm font-bold rounded-lg bg-blue-600 text-white">📋 정기 설정</button>
+            <button id="availTabTemp" onclick="window.switchAvailTab('temp')"
+              class="px-4 py-2 text-sm font-bold rounded-lg bg-white text-gray-600 border border-gray-300">⚡ 일시적 변경</button>
+          </div>
+
+          <!-- 정기 설정 탭 -->
+          <div id="availPanelBase">
+            <p class="text-xs text-gray-500 mb-3">📌 매주 기본으로 적용되는 설정입니다. 학기·분기마다 수정하세요.</p>
+            <div class="grid grid-cols-3 gap-3 mb-3">
+              <select id="availabilityDay" class="px-3 py-2 border rounded"><option value="">요일 선택</option><option value="월">월요일</option><option value="화">화요일</option><option value="수">수요일</option><option value="목">목요일</option><option value="금">금요일</option><option value="토">토요일</option><option value="일">일요일</option></select>
+              <button id="loadAvailabilityBtn" class="px-3 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700">불러오기</button>
+              <button id="saveAvailabilityBtn" class="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">정기설정 저장</button>
+            </div>
+            <div id="availabilityGrid" class="overflow-auto"></div>
+            <p class="text-xs text-gray-500 mt-2">체크된 항목만 신청 허용.</p>
+          </div>
+
+          <!-- 일시적 변경 탭 -->
+          <div id="availPanelTemp" class="hidden">
+            <p class="text-xs text-gray-500 mb-4">⚡ 특정 날짜에만 적용할 설정입니다. 해당 날짜가 지나면 자동으로 정기설정으로 복귀합니다.</p>
+
+            <div class="flex flex-col md:flex-row gap-4" style="align-items:flex-start;">
+
+              <!-- 왼쪽: 날짜 2개 + 불러오기 -->
+              <div class="w-full md:w-64 space-y-3">
+                <!-- 불러올 날짜 -->
+                <div class="p-3 bg-blue-50 border-2 border-blue-300 rounded-xl">
+                  <p class="text-sm font-bold text-blue-800 mb-1">📂 불러올 날짜</p>
+                  <p class="text-xs text-gray-500 mb-2">이 날짜의 설정을 기준으로 가져옵니다</p>
+                  <input type="date" id="tempLoadDate" class="w-full px-3 py-2 border-2 border-blue-200 rounded-lg text-sm bg-white">
+                </div>
+                <!-- 저장할 날짜 -->
+                <div class="p-3 bg-orange-50 border-2 border-orange-300 rounded-xl">
+                  <p class="text-sm font-bold text-orange-800 mb-1">💾 저장할 날짜</p>
+                  <p class="text-xs text-gray-500 mb-2">수정한 설정이 이 날짜에 적용됩니다</p>
+                  <input type="date" id="tempAvailDate" class="w-full px-3 py-2 border-2 border-orange-200 rounded-lg text-sm bg-white">
+                </div>
+                <!-- 불러오기 버튼 -->
+                <button onclick="window.loadTempAvail()" class="w-full px-3 py-3 bg-yellow-500 text-white text-sm font-bold rounded-xl hover:bg-yellow-600">
+                  📂 불러오기
+                </button>
+              </div>
+
+              <!-- 화살표 -->
+              <div class="flex items-center" style="padding-top:80px;color:#f59e0b;font-size:1.8rem;flex-shrink:0;">▶</div>
+
+              <!-- 오른쪽: 편집 영역 -->
+              <div id="tempEditSection" class="hidden flex-1">
+                <div class="p-3 bg-orange-50 border-2 border-orange-300 rounded-xl mb-3 flex justify-between items-center">
+                  <div>
+                    <p class="text-xs text-gray-500">저장 대상 날짜</p>
+                    <p id="tempEditDateLabel" class="text-base font-bold text-orange-800"></p>
+                  </div>
+                  <div class="flex gap-2 items-center">
+                    <button onclick="window.saveTempAvail()" class="px-4 py-2 bg-orange-500 text-white text-sm font-bold rounded-lg hover:bg-orange-600">
+                      💾 저장
+                    </button>
+                    <span id="tempAvailSaveMsg" class="text-xs text-green-600 hidden">✅ 저장됨</span>
+                  </div>
+                </div>
+                <div id="tempAvailabilityGrid" class="overflow-auto border rounded-xl"></div>
+              </div>
+
+              <!-- 불러오기 전 안내 -->
+              <div id="tempEditPlaceholder" class="flex-1 flex items-center justify-center" style="min-height:120px;">
+                <p class="text-gray-400 text-center text-sm">← 날짜를 입력하고<br>불러오기를 누르세요</p>
+              </div>
+
+            </div>
+
+            <!-- 등록된 일시적 설정 목록 -->
+            <div id="tempAvailList" class="space-y-2 mt-5"></div>
+          </div>
+        </div>
+
+        <div id="historyPanel" class="mb-6 p-4 bg-teal-50 border border-teal-200 rounded-lg hidden">
+          <h3 class="text-lg font-bold mb-4">이전 기록 조회</h3>
+          <div class="grid grid-cols-3 gap-3 mb-4">
+            <select id="historyYear" class="px-3 py-2 border rounded"></select>
+            <select id="historyMonth" class="px-3 py-2 border rounded">
+              <option value="">월 선택</option><option value="1">1월</option><option value="2">2월</option><option value="3">3월</option><option value="4">4월</option><option value="5">5월</option><option value="6">6월</option><option value="7">7월</option><option value="8">8월</option><option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
+            </select>
+            <select id="historyDay" class="px-3 py-2 border rounded"></select>
+          </div>
+          <button id="viewHistoryBtn" class="w-full px-4 py-2 bg-teal-600 text-white rounded hover:bg-teal-700 mb-4">조회</button>
+          <!-- 서브탭 -->
+          <div id="historySubTabs" class="hidden">
+            <div id="historyDateLabel" class="text-sm font-bold text-teal-700 mb-3"></div>
+            <div class="flex gap-2 mb-4 border-b pb-2">
+              <button id="histSubTabClassroom" onclick="window.switchHistorySubTab('classroom')"
+                class="px-4 py-2 text-sm font-bold rounded-t-lg bg-blue-600 text-white">🏫 강의실 신청 현황</button>
+              <button id="histSubTabChromebook" onclick="window.switchHistorySubTab('chromebook')"
+                class="px-4 py-2 text-sm font-bold rounded-t-lg bg-white text-gray-600 border border-gray-300">💻 크롬북 신청 현황</button>
+            </div>
+            <div id="histSubPanelClassroom">
+              <div id="historyResultContainer" class="space-y-3"></div>
+            </div>
+            <div id="histSubPanelChromebook" class="hidden">
+              <div id="historyChromebookContainer"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="todayBookingsPanel" class="mb-6 p-4 bg-white border border-gray-200 rounded-lg hidden">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <h3 class="text-lg font-bold">금일 신청 현황 (관리자)</h3>
+            <div class="flex gap-2 items-center flex-wrap">
+              <button id="selfCheckModeBtn" onclick="window.toggleSelfCheckMode()"
+                class="px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700">
+                🙋 자기체크 모드 ON
+              </button>
+              <span class="text-xs text-gray-400">|</span>
+              <span class="text-xs text-gray-500">인원체크 명단:</span>
+              <button id="todayTabMonWed" onclick="window.switchRosterTab('monwed')" class="px-3 py-1 rounded text-sm font-medium border transition-all">월·수</button>
+              <button id="todayTabTueThu" onclick="window.switchRosterTab('tuethu')" class="px-3 py-1 rounded text-sm font-medium border transition-all">화·목</button>
+            </div>
+          </div>
+          <!-- 서브탭 -->
+          <div class="flex gap-2 mb-4 border-b pb-2">
+            <button id="todaySubTabClassroom" onclick="window.switchTodaySubTab('classroom')"
+              class="px-4 py-2 text-sm font-bold rounded-t-lg bg-blue-600 text-white">🏫 강의실 신청 현황</button>
+            <button id="todaySubTabChromebook" onclick="window.switchTodaySubTab('chromebook')"
+              class="px-4 py-2 text-sm font-bold rounded-t-lg bg-white text-gray-600 border border-gray-300">💻 크롬북 신청 현황</button>
+          </div>
+          <!-- 강의실 신청 현황 서브탭 -->
+          <div id="todaySubPanelClassroom">
+            <!-- 자기체크 모드 배너 -->
+            <div id="selfCheckBanner" class="hidden mb-4 p-4 bg-emerald-50 border-2 border-emerald-400 rounded-xl text-center">
+              <p class="text-emerald-800 font-bold text-xl mb-1">🙋 본인 이름을 터치하세요</p>
+              <p class="text-emerald-600 text-sm">강당 · 저녁2교시 신청자 목록 — 다시 터치하면 체크 해제</p>
+            </div>
+            <!-- 관리자 뷰 -->
+            <div id="todayBookingsList" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            <!-- 자기체크 전용 목록 -->
+            <div id="selfCheckList" class="hidden"></div>
+          </div>
+          <!-- 크롬북 신청 현황 서브탭 -->
+          <div id="todaySubPanelChromebook" class="hidden">
+            <div id="chromebookStatusView"></div>
+          </div>
+        </div>
+
+        <!-- 크롬북 신청 패널 -->
+        <div id="chromebookPanel" class="mb-6 p-4 bg-cyan-50 border border-cyan-200 rounded-lg hidden">
+          <h3 class="text-lg font-bold mb-4 text-cyan-800">💻 크롬북 신청</h3>
+          <div class="mb-4 p-3 bg-white border border-cyan-200 rounded-lg flex items-center justify-between">
+            <span class="font-medium text-gray-700" id="chromebookTodayLabel"></span>
+          </div>
+          <!-- 반 선택 -->
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-2">반 선택</label>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="window.selectChromebookClass('6','0')" id="cbClassBtn_6_0"
+                class="px-4 py-2 text-sm font-bold rounded-lg border-2 border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">6학년</button>
+              <button onclick="window.selectChromebookClass('7','1')" id="cbClassBtn_7_1"
+                class="px-4 py-2 text-sm font-bold rounded-lg border-2 border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">7-1반</button>
+              <button onclick="window.selectChromebookClass('7','2')" id="cbClassBtn_7_2"
+                class="px-4 py-2 text-sm font-bold rounded-lg border-2 border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">7-2반</button>
+              <button onclick="window.selectChromebookClass('8','1')" id="cbClassBtn_8_1"
+                class="px-4 py-2 text-sm font-bold rounded-lg border-2 border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">8-1반</button>
+              <button onclick="window.selectChromebookClass('8','2')" id="cbClassBtn_8_2"
+                class="px-4 py-2 text-sm font-bold rounded-lg border-2 border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">8-2반</button>
+            </div>
+          </div>
+          <!-- 학생 목록 -->
+          <div id="chromebookStudentList" class="hidden">
+            <div id="chromebookStudentTable"></div>
+            <button id="chromebookSaveBtn" onclick="window.saveChromebookBookings()"
+              class="mt-4 w-full px-4 py-3 bg-cyan-600 text-white font-bold rounded-lg hover:bg-cyan-700">💾 저장</button>
+            <p id="chromebookSaveMsg" class="text-center text-sm text-green-600 mt-2 hidden">✅ 저장되었습니다.</p>
+          </div>
+          <div id="chromebookStudentEmpty" class="text-sm text-gray-400 text-center py-4 hidden">
+            명단에 해당 반 학생이 없습니다. 인원체크에서 명단을 업로드해주세요.
+          </div>
+        </div>
+      </div>
+
+      <!-- 사용자 뷰 -->
+      <div id="userView">
+        <div class="mb-8 grid grid-cols-1 md:grid-cols-5 gap-6 items-stretch">
+          <div class="md:col-span-3" id="calendarCard">
+            <div class="flex justify-between items-center mb-4">
+              <button id="prevMonth" class="px-3 py-1 bg-gray-200 rounded">←</button>
+              <h2 id="calendarTitle" class="text-xl font-bold"></h2>
+              <button id="nextMonth" class="px-3 py-1 bg-gray-200 rounded">→</button>
+            </div>
+            <div id="calendar" class="grid grid-cols-7 gap-2"></div>
+          </div>
+          <div class="md:col-span-2 bg-emerald-50 border border-emerald-200 rounded-lg p-4" id="cleaningPanelCard">
+            <h3 class="font-bold text-emerald-800 mb-2" id="cleaningPanelTitle">🧹 오늘의 청소 당번</h3>
+            <div id="cleaningPanelBody" class="text-sm text-gray-700 space-y-2">불러오는 중...</div>
+            <p class="text-xs text-emerald-600 mt-3">날짜를 클릭하면 그 날의 청소 당번을 볼 수 있어요.</p>
+          </div>
+        </div>
+
+        <div class="mb-6 grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-2">이름</label>
+            <input type="text" id="userName" placeholder="예: 9최별무리" class="w-full px-4 py-2 border rounded" maxlength="7" pattern="^[0-9][가-힣]{2,4}[A-Za-z]?$" title="숫자1 + 한글 2-4자 + 알파벳 1자(선택)">
+            <p id="nameHint" class="text-xs text-gray-500 mt-1">형식: 숫자 1자리 + 한글 2-4글자 + 대문자 알파벳 1자(선택), 공백 금지 (예: 7최별무리 또는 7최별무리A)</p>
+            <p id="nameError" class="text-sm text-red-600 mt-1 hidden"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">비밀번호</label>
+            <input type="password" id="userPassword" placeholder="비밀번호" class="w-full px-4 py-2 border rounded">
+          </div>
+        </div>
+
+        <!-- 탭 버튼 -->
+        <div class="flex gap-2 mb-4 border-b pb-2">
+          <button id="userTabClassroom" onclick="window.switchUserTab('classroom')"
+            class="px-5 py-2 text-sm font-bold rounded-t-lg bg-blue-600 text-white">🏫 강의실 신청</button>
+          <button id="userTabChromebook" onclick="window.switchUserTab('chromebook')"
+            class="px-5 py-2 text-sm font-bold rounded-t-lg bg-white text-gray-600 border border-gray-300">💻 크롬북 신청</button>
+        </div>
+
+        <!-- 강의실 신청 패널 -->
+        <div id="userPanelClassroom">
+          <div class="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <p class="text-yellow-700 text-sm">📌관리자가 허용 설정한 <b>강의실·시간대에 한해 하루 1건만 신청 가능</b>합니다.</p>
+            <p class="text-yellow-700 text-sm mt-1">📌특수허용: 목요일 규칙 적용 요일(기본: 목요일)에 도서관(저녁1/저녁2), 강당(저녁2)은 누구든 신청 가능. 단, 도서관 저녁2와 강당 저녁2는 중복 불가능.</p>
+            <p class="text-yellow-700 text-sm mt-1">🏫 학년 교실(6학년, 7-1, 7-2, 8-1, 8-2)의 저녁1/저녁2교시도 같은 목요일 규칙으로 중복 신청이 가능하며, 해당 학년 학생만 신청할 수 있습니다(예: 7학년은 7-1 또는 7-2 중 선택).</p>
+            <p class="text-yellow-700 text-sm mt-1">🎵 동아리/밴드/찬양팀/축제 활동: '동아리', '밴드', '찬양팀', '축제' 특이사항이 있는 강의실을 신청한 경우, <b>배정 된 강의실을 먼저 신청 후 같은 날 1개의 강의실을 추가로 신청</b>할 수 있습니다.</p>
+          </div>
+          <div id="classroomSection" class="hidden">
+            <h2 id="selectedDateTitle" class="text-xl font-bold mb-4">강의실 현황</h2>
+            <div id="classroomDisplayList" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
+          </div>
+        </div>
+
+        <!-- 크롬북 신청 패널 (학생용) -->
+        <div id="userPanelChromebook" class="hidden">
+          <div class="mb-4 p-4 bg-cyan-50 border border-cyan-200 rounded-lg">
+            <p class="text-cyan-700 text-sm">오늘 크롬북을 사용할 교시와 목적을 입력하고 신청하세요. 반납기간 중인 경우 신청이 불가합니다.</p>
+            <p id="cbTimeInfo" class="text-cyan-600 text-xs mt-1"></p>
+          </div>
+          <div id="userCbContent">
+            <div class="py-10 text-center text-gray-400 text-sm">이름과 비밀번호를 입력하면 신청할 수 있습니다.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 성경읽기 전용 페이지 -->
+  <div id="biblePage" class="hidden max-w-4xl mx-auto p-6">
+    <div class="flex items-center justify-between mb-6">
+      <h1 class="text-2xl font-bold text-blue-800">📖 성경읽기 체크</h1>
+      <button id="bibleBackBtn" class="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600">← 돌아가기</button>
+    </div>
+    <!-- 로그인 폼 -->
+    <div id="bibleLoginForm" class="max-w-sm mx-auto bg-white border border-blue-200 rounded-xl p-6 shadow-sm">
+      <h2 class="text-lg font-bold text-center mb-4 text-blue-700">로그인</h2>
+      <div class="mb-3">
+        <label class="block text-sm font-medium text-gray-700 mb-1">이름</label>
+        <input id="bibleUserName" type="text" placeholder="예: 9최별무리"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-blue-400 focus:outline-none">
+        <p class="text-xs text-gray-400 mt-1">형식: 숫자1자리 + 한글 2~4자 (예: 9최별무리)</p>
+      </div>
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-1">비밀번호</label>
+        <input id="biblePassword" type="password" placeholder="비밀번호"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-blue-400 focus:outline-none">
+      </div>
+      <p id="bibleLoginError" class="text-red-500 text-sm mb-3 hidden"></p>
+      <button id="bibleLoginBtn" class="w-full py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700">로그인 / 회원가입</button>
+      <p class="text-xs text-gray-400 text-center mt-2">처음 로그인 시 비밀번호가 자동 설정됩니다</p>
+    </div>
+    <!-- 대시보드 -->
+    <div id="bibleDashboard" class="hidden">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+        <div class="text-lg font-bold text-blue-800" id="bibleWelcome"></div>
+        <button id="bibleLogoutBtn" class="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300">로그아웃</button>
+      </div>
+      <!-- 비밀번호 관리 -->
+      <div class="mb-4 p-3 bg-white border border-blue-100 rounded-xl flex flex-wrap items-center gap-3">
+        <span class="text-xs text-gray-500">현재 비밀번호:</span>
+        <button id="bibleShowPwBtn" onclick="window.toggleBiblePw()"
+          class="text-sm text-blue-600 underline hover:text-blue-800">🔍 보기</button>
+        <span id="bibleCurrentPw" class="font-mono text-sm text-blue-700 font-bold hidden"></span>
+        <span class="text-xs text-gray-400">|</span>
+        <input id="bibleNewPw" type="text" placeholder="새 비밀번호 입력"
+          class="px-2 py-1 border border-gray-300 rounded text-sm focus:border-blue-400 focus:outline-none w-40">
+        <button onclick="window.saveBiblePassword()" class="px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600">변경</button>
+        <span id="bibleNewPwMsg" class="text-xs text-green-600 hidden">✅ 변경되었습니다</span>
+      </div>
+      <div id="bibleProgressCard" class="mb-5 p-4 bg-white border border-blue-200 rounded-xl shadow-sm"></div>
+      <div class="flex gap-2 mb-4">
+        <button id="bibleTabOT" onclick="window.switchBibleTab('OT')"
+          class="px-4 py-2 text-sm font-bold rounded-lg bg-blue-600 text-white">구약 (39권)</button>
+        <button id="bibleTabNT" onclick="window.switchBibleTab('NT')"
+          class="px-4 py-2 text-sm font-bold rounded-lg bg-white text-gray-600 border border-gray-300">신약 (27권)</button>
+      </div>
+      <div id="bibleBookGrid"></div>
+      <div class="mt-4 text-center">
+        <button id="bibleSaveBtn" onclick="window.saveBibleProgress()"
+          class="px-8 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 text-lg">💾 저장</button>
+        <p id="bibleSaveMsg" class="text-green-600 text-sm mt-2 hidden">✅ 저장되었습니다!</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getDatabase, ref, set, get, onValue, runTransaction } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
 
     // Firebase config
-    const firebaseConfig = {};
+    const firebaseConfig = { /* Firebase 설정값은 저장소에 남기지 않음 */ };
 
     const app = initializeApp(firebaseConfig);
     const database = getDatabase(app);
@@ -50,7 +564,7 @@ installOriginalEvents();
     // 관리자가 다른 강의실처럼 자유롭게 삭제할 수 있어야 하므로, 이 플래그가 true가 되면
     // 다시는 자동으로 재추가하지 않는다.
     let gradeRoomsSeeded = false;
-    let adminPassword = 'design-test-admin';
+    let adminPassword = '1234';
     let bookingTimes = { regularStart:"12:55", regularEnd:"23:35", eveningStart:"16:00", eveningEnd:"20:00", cbStart:"08:00", cbEnd:"23:35" };
     let scheduleNotes = {};
     let weeklyAvailability = {};     // 현재 사용 중 (하위호환)
@@ -596,7 +1110,7 @@ installOriginalEvents();
         for (let booking of myBookings) {
           const noteKey = `${dow}-${booking.room}-${booking.slot}`;
           const note = scheduleNotes[noteKey] || '';
-          if (note.includes('동아리') || note.includes('밴드') || note.includes('찬양팀')) {
+          if (note.includes('동아리') || note.includes('밴드') || note.includes('찬양팀') || note.includes('축제')) {
             hasClubActivity = true;
             break;
           }
@@ -619,7 +1133,7 @@ installOriginalEvents();
 
         if (countableBookings.length >= maxBookings) {
           if (hasClubActivity) {
-            return { allowed:false, reason:`동아리/밴드/찬양팀 활동 중이지만 이미 ${maxBookings}개 신청됨` };
+            return { allowed:false, reason:`동아리/밴드/찬양팀/축제 활동 중이지만 이미 ${maxBookings}개 신청됨` };
           } else {
             return { allowed:false, reason:`이미 ${countableBookings[0].room} ${countableBookings[0].slot} 신청됨(하루 1건)` };
           }
@@ -923,7 +1437,7 @@ installOriginalEvents();
 
             const nameSpan = document.createElement('span');
             nameSpan.className = 'flex-1 text-xs min-w-0';
-            nameSpan.innerHTML = `<span class="block text-gray-400 leading-tight" data-original-style="0">${s.grade}-${s.class||'?'}-${s.number}</span><span class="block font-medium whitespace-nowrap leading-tight">${s.name}</span>`;
+            nameSpan.innerHTML = `<span class="block text-gray-400 leading-tight" style="font-size:10px">${s.grade}-${s.class||'?'}-${s.number}</span><span class="block font-medium whitespace-nowrap leading-tight">${s.name}</span>`;
             item.appendChild(nameSpan);
 
             const btnE1 = document.createElement('button');
@@ -1045,7 +1559,7 @@ installOriginalEvents();
             html += `<div class="border-b pb-3"><div class="flex justify-between items-center mb-2"><span class="font-medium">${timeSlot}</span><span class="text-sm bg-gray-100 px-2 py-1 rounded">${count}명</span></div>`;
             if (note) html += `<div class="mb-2 text-sm bg-pink-50 text-pink-700 px-3 py-2 rounded border border-pink-200">📌 ${note}</div>`;
             if (!isBooked && allowButton){
-              html += `<button data-action-click="${encodeAction("bookClassroom",[classroom,timeSlot])}" class="px-3 py-1 bg-blue-500 text-white text-sm rounded ml-2">신청</button>`;
+              html += `<button onclick="window.bookClassroom('${classroom}','${timeSlot}')" class="px-3 py-1 bg-blue-500 text-white text-sm rounded ml-2">신청</button>`;
             } else {
               const title = isBooked ? '이미 신청됨' : (reason || '신청 불가');
               html += `<button disabled class="px-3 py-1 bg-gray-300 text-gray-500 text-sm rounded ml-2" title="${title}">${title}</button>`;
@@ -1058,14 +1572,14 @@ installOriginalEvents();
                 : bookingList.map((b,i)=>({...b,_origIdx:i}));
               displayList2.forEach((b)=>{ const idx = b._origIdx;
                 const time = new Date(b.timestamp).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
-                const checkboxHtml = isAdminLoggedIn ? `<input type="checkbox" ${b.checked ? 'checked' : ''} data-action-change="${encodeAction("toggleCheckbox",[getDateKey(selectedDate),classroom,timeSlot,idx,'__control_checked__'])}" class="w-4 h-4 cursor-pointer mr-2">` : '';
+                const checkboxHtml = isAdminLoggedIn ? `<input type="checkbox" ${b.checked ? 'checked' : ''} onchange="window.toggleCheckbox('${getDateKey(selectedDate)}','${classroom}','${timeSlot}',${idx},this.checked)" class="w-4 h-4 cursor-pointer mr-2">` : '';
                 html += `<div class="text-sm bg-blue-50 p-2 rounded flex justify-between items-center">
                           <div class="flex items-center">
                             ${checkboxHtml}
                             <span class="font-medium">${displayName(b.name)}</span>
                             <span class="text-gray-500 text-xs ml-2">${time}</span>
                           </div>
-                          <div><button data-action-click="${encodeAction("attemptDeleteBooking",[getDateKey(selectedDate),classroom,timeSlot, idx])}" class="px-2 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600">삭제</button></div>
+                          <div><button onclick="window.attemptDeleteBooking('${getDateKey(selectedDate)}','${classroom}','${timeSlot}', ${idx})" class="px-2 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600">삭제</button></div>
                         </div>`;
               });
               html += `</div>`;
@@ -1176,7 +1690,7 @@ installOriginalEvents();
       const colCount = activeGroups.filter(g => g.key !== '999').length;
 
       const wrapper = document.createElement('div');
-      wrapper.classList.add("grid", "gap-3", "items-start"); wrapper.style.gridTemplateColumns = `repeat(${colCount},1fr)`;
+      wrapper.style.cssText = `display:grid; grid-template-columns:repeat(${colCount},1fr); gap:12px; align-items:start;`;
 
       activeGroups.forEach(group => {
         if (group.key === '999' && !sorted.some(group.match)) return;
@@ -1571,7 +2085,7 @@ installOriginalEvents();
           d.className = 'text-sm';
           const hasPw = !!chromebookPasswords[sid];
           d.innerHTML = `<span class="text-gray-400 text-xs">${s.grade}-${s.class||'?'}-${s.number}&nbsp;</span><span class="font-medium">${s.name}</span>`
-            + ` <button data-action-click="${encodeAction("resetCbPassword",[sid])}" title="${hasPw ? '비밀번호 초기화' : '비밀번호 설정'}"
+            + ` <button onclick="window.resetCbPassword('${sid}')" title="${hasPw ? '비밀번호 초기화' : '비밀번호 설정'}"
                 class="ml-1 px-1.5 py-0.5 text-xs whitespace-nowrap ${hasPw ? 'bg-gray-100 text-gray-400 hover:bg-red-50 hover:text-red-500' : 'bg-cyan-50 text-cyan-400 hover:bg-cyan-100 hover:text-cyan-600'} rounded">
                 🔑 ${hasPw ? '초기화' : '설정'}</button>`;
           return d;
@@ -1684,7 +2198,7 @@ installOriginalEvents();
 
     window.selectChromebookClass = function(grade, cls) {
       activeChromebookClass = { grade, cls };
-      try { sessionStorage.setItem('hannah:adminLastCbClass', JSON.stringify({grade, cls})); } catch(e){}
+      try { sessionStorage.setItem('adminLastCbClass', JSON.stringify({grade, cls})); } catch(e){}
       renderChromebookPanel();
     };
 
@@ -1792,7 +2306,7 @@ installOriginalEvents();
           <input type="password" id="cbAuthPwd" placeholder="${isFirstTime ? '새 비밀번호 설정' : '비밀번호 입력'}"
             class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:border-cyan-400 focus:outline-none mb-3">
           <p id="cbAuthError" class="text-xs text-red-500 mb-2 hidden text-center"></p>
-          <button id="cbAuthBtn" data-action-click="${encodeAction("verifyCbPassword",[])}"
+          <button id="cbAuthBtn" onclick="window.verifyCbPassword()"
             class="w-full px-4 py-2 bg-cyan-600 text-white font-bold rounded-lg hover:bg-cyan-700 text-sm">확인</button>
         </div>`;
         setTimeout(() => {
@@ -1813,18 +2327,18 @@ installOriginalEvents();
           <span class="font-bold text-gray-700">${found.grade}-${found.class||'?'}-${found.number} ${found.name}</span>
           <span class="text-sm text-gray-400">📅 ${todayKey} (${dowLabel}요일)</span>
         </div>
-        <button data-action-click="${encodeAction("cbLogout",[])}" class="text-xs text-gray-400 hover:text-red-500 underline">로그아웃</button>
+        <button onclick="window.cbLogout()" class="text-xs text-gray-400 hover:text-red-500 underline">로그아웃</button>
       </div>
 
       <div class="mb-4 p-3 bg-cyan-50 border border-cyan-100 rounded-xl flex flex-wrap items-center gap-3">
         <span class="text-xs text-gray-500">현재 비밀번호:</span>
-        <button id="cbShowPwBtn" data-action-click="${encodeAction("toggleCbPw",[])}"
+        <button id="cbShowPwBtn" onclick="window.toggleCbPw()"
           class="text-sm text-cyan-600 underline hover:text-cyan-800">🔍 보기</button>
         <span id="cbCurrentPw" class="font-mono text-sm text-cyan-700 font-bold hidden">${chromebookPasswords[sid]||''}</span>
         <span class="text-xs text-gray-400">|</span>
         <input id="cbNewPw" type="text" placeholder="새 비밀번호 입력"
           class="px-2 py-1 border border-gray-300 rounded text-sm focus:border-cyan-400 focus:outline-none w-40">
-        <button data-action-click="${encodeAction("saveCbPasswordSelf",[sid])}" class="px-3 py-1 bg-cyan-500 text-white text-sm rounded hover:bg-cyan-600">변경</button>
+        <button onclick="window.saveCbPasswordSelf('${sid}')" class="px-3 py-1 bg-cyan-500 text-white text-sm rounded hover:bg-cyan-600">변경</button>
         <span id="cbNewPwMsg" class="text-xs text-green-600 hidden">✅ 변경되었습니다</span>
       </div>`;
 
@@ -1855,7 +2369,7 @@ installOriginalEvents();
             </div>
           </div>
         </div>
-        <button data-action-click="${encodeAction("saveUserChromebook",[classKey,sid])}"
+        <button onclick="window.saveUserChromebook('${classKey}','${sid}')"
           class="w-full px-4 py-3 bg-cyan-600 text-white font-bold rounded-lg hover:bg-cyan-700 text-sm">💾 신청 저장</button>
         <div id="userCbStatus" data-class-key="${classKey}" data-sid="${sid}"
           class="mt-3 p-3 bg-cyan-50 rounded-lg text-xs text-cyan-700 ${(savedData.purpose9||savedData.purpose10) ? '' : 'hidden'}">
@@ -1986,16 +2500,18 @@ installOriginalEvents();
       const todayData = chromebookBookings[todayKey] || {};
       const dow = getDayOfWeek(new Date());
 
-      // 오늘 강의실 신청한 학생 이름 목록 (9교시, 10교시) — NFC 정규화 적용
+      // 오늘 강의실 신청한 학생 이름 → 강의실 이름 매핑 (9교시, 10교시) — NFC 정규화 적용
+      // 2026-11-05: 🏫 배지 대신 실제 "(강의실/교시)"를 보여주기 위해 이름만이 아니라 강의실
+      // 이름까지 저장한다(9·10교시는 중복신청이 없으므로 학생당 교시별로 강의실 1개뿐).
       const norm = s => (s||'').normalize('NFC').trim();
-      const classroomBookedNames = { '9교시': new Set(), '10교시': new Set() };
+      const classroomBookedNames = { '9교시': new Map(), '10교시': new Map() };
       ['9교시','10교시'].forEach(s => {
         (classrooms||[]).forEach(room => {
           const key = `${todayKey}-${room}-${s}`;
           let list = bookings[key] || [];
           if (!Array.isArray(list)) list = Object.values(list).filter(b=>b&&b.name);
           else list = list.filter(b=>b&&b.name);
-          list.forEach(b => classroomBookedNames[s].add(norm(b.name)));
+          list.forEach(b => classroomBookedNames[s].set(norm(b.name), room));
         });
       });
 
@@ -2048,7 +2564,7 @@ installOriginalEvents();
               const rItem = document.createElement('div');
               rItem.className = 'bg-orange-50 border border-orange-200 rounded px-2 py-1 text-xs flex items-start justify-between gap-1 mb-1';
               rItem.innerHTML = `<div><div class="font-medium text-gray-700">${s.grade}-${s.class||'?'}-${s.number} ${s.name}</div><div class="text-orange-600 font-bold">🚫 반납: ${period}</div></div>
-                <button data-action-click="${encodeAction("deleteCbReturn",[classKey,sid])}" class="text-orange-300 hover:text-red-500 text-xs flex-shrink-0 mt-0.5">✕</button>`;
+                <button onclick="window.deleteCbReturn('${classKey}','${sid}')" class="text-orange-300 hover:text-red-500 text-xs flex-shrink-0 mt-0.5">✕</button>`;
               returnSection.appendChild(rItem);
             });
             colBody.appendChild(returnSection);
@@ -2065,13 +2581,14 @@ installOriginalEvents();
             if (!data) return;
             const hasSlot = slot === '9교시' ? !!data.purpose9 : !!data.purpose10;
             if (!hasSlot) return;
-            // 강의실 신청 여부 확인 (app name 형식: 학년+이름) — 참고 배지 표시용
+            // 강의실 신청 여부 확인 (app name 형식: 학년+이름) — 신청한 강의실/교시 표시용
             const appName = norm(`${s.grade}${s.name}`);
-            const isClassroomBooked = classroomBookedNames[slot].has(appName);
+            const bookedRoom = classroomBookedNames[slot].get(appName);
             hasAny = true;
             const item = document.createElement('div');
-            item.className = 'bg-cyan-50 rounded px-2 py-1 text-xs';
-            item.innerHTML = `<div class="font-medium text-gray-800">${s.grade}-${s.class||'?'}-${s.number} ${s.name}${isClassroomBooked ? ' <span class="text-blue-500" title="강의실도 함께 신청함">🏫</span>' : ''}</div>${(slot==='9교시'?data.purpose9:data.purpose10) ? `<div class="text-cyan-600 mt-0.5">${slot==='9교시'?data.purpose9:data.purpose10}</div>` : ''}`;
+            // 2026-11-05: 9교시는 연한 하늘색, 10교시는 연한 초록색으로 바탕색을 구분
+            item.className = (slot==='9교시' ? 'bg-sky-50' : 'bg-green-50') + ' rounded px-2 py-1 text-xs';
+            item.innerHTML = `<div class="font-medium text-gray-800">${s.grade}-${s.class||'?'}-${s.number} ${s.name}${bookedRoom ? `(${bookedRoom})` : ''}</div>${(slot==='9교시'?data.purpose9:data.purpose10) ? `<div class="${slot==='9교시'?'text-sky-600':'text-green-600'} mt-0.5">${slot==='9교시'?data.purpose9:data.purpose10}</div>` : ''}`;
             colBody.appendChild(item);
           });
           if (!hasAny) {
@@ -2183,7 +2700,7 @@ installOriginalEvents();
             const isToday = (d === today2);
             return `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-bold ${isToday ? 'bg-orange-500 text-white' : 'bg-orange-100 text-orange-800'}">
               ${d} (${dow}요일)${isToday ? ' ⚡' : ''}
-              <button data-action-click="${encodeAction("removeThuRuleDate",[d])}" class="ml-1 hover:opacity-70 font-bold">✕</button>
+              <button onclick="window.removeThuRuleDate('${d}')" class="ml-1 hover:opacity-70 font-bold">✕</button>
             </span>`;
           }).join('');
         }
@@ -2306,7 +2823,7 @@ installOriginalEvents();
           const isToday = (d === today);
           return `<div class="flex items-center gap-2 p-2 rounded-lg ${isToday?'bg-orange-100 border border-orange-300':'bg-white border border-gray-200'}">
             <span class="text-sm font-bold ${isToday?'text-orange-700':'text-gray-700'}">${d} (${dow}요일)${isToday?' ⚡적용 중':''}</span>
-            <button data-action-click="${encodeAction("deleteTempAvail",[d])}" class="ml-auto px-2 py-1 bg-red-100 text-red-600 text-xs rounded hover:bg-red-200">삭제</button>
+            <button onclick="window.deleteTempAvail('${d}')" class="ml-auto px-2 py-1 bg-red-100 text-red-600 text-xs rounded hover:bg-red-200">삭제</button>
           </div>`;
         }).join('');
     }
@@ -2350,7 +2867,7 @@ installOriginalEvents();
           const content = scheduleNotes[key];
           const el = document.createElement('div'); el.className='flex justify-between items-center bg-pink-100 p-2 rounded';
           el.innerHTML = `<div class="text-sm"><span class="font-medium">${key}</span><span class="ml-2 text-gray-600">${content}</span></div>
-                          <button data-action-click="${encodeAction("deleteScheduleNote",[key])}" class="px-2 py-1 bg-red-500 text-white text-xs rounded">삭제</button>`;
+                          <button onclick="window.deleteScheduleNote('${key}')" class="px-2 py-1 bg-red-500 text-white text-xs rounded">삭제</button>`;
           container.appendChild(el);
         });
       } catch(e){ console.error('renderScheduleNotesList 오류', e); }
@@ -2363,7 +2880,7 @@ installOriginalEvents();
         container.innerHTML = '';
         Array.from(allowedDates).sort().forEach(dk=>{
           const el = document.createElement('div'); el.className='flex justify-between items-center bg-purple-100 p-2 rounded';
-          el.innerHTML = `<span>${dk}</span><button data-action-click="${encodeAction("removeAllowedDate",[dk])}" class="px-2 py-1 bg-red-500 text-white text-xs rounded">제거</button>`;
+          el.innerHTML = `<span>${dk}</span><button onclick="window.removeAllowedDate('${dk}')" class="px-2 py-1 bg-red-500 text-white text-xs rounded">제거</button>`;
           container.appendChild(el);
         });
       } catch(e){ console.error('renderAllowedDatesList 오류', e); }
@@ -2468,7 +2985,7 @@ installOriginalEvents();
           for (let booking of alreadyBooked) {
             const noteKey = `${dow}-${booking.room}-${booking.slot}`;
             const note = scheduleNotes[noteKey] || '';
-            if (note.includes('동아리') || note.includes('밴드') || note.includes('찬양팀')) {
+            if (note.includes('동아리') || note.includes('밴드') || note.includes('찬양팀') || note.includes('축제')) {
               hasClubActivity = true;
               break;
             }
@@ -3197,10 +3714,10 @@ installOriginalEvents();
       try{
         if (document.getElementById('adminId').value==='admin' && document.getElementById('adminPassword').value===adminPassword){
           isAdminLoggedIn = true;
-          try { sessionStorage.setItem('hannah:isAdminLoggedIn', '1'); } catch(e){}
+          try { sessionStorage.setItem('isAdminLoggedIn', '1'); } catch(e){}
           // 청소 당번표(cleaning_duty_3.html)가 같은 브라우저에서 이 로그인을 그대로 인정하고
           // 비밀번호를 다시 묻지 않도록, 로그인 시각을 localStorage에 남겨둔다(탭이 달라도 공유됨).
-          try { localStorage.setItem('hannah:schoolAdminUnlockedAt', String(Date.now())); } catch(e){}
+          try { localStorage.setItem('schoolAdminUnlockedAt', String(Date.now())); } catch(e){}
           document.getElementById('adminLoginForm').classList.add('hidden');
           document.getElementById('adminDashboard').classList.remove('hidden');
           document.getElementById('adminToggleBtn').classList.add('hidden');
@@ -3219,9 +3736,9 @@ installOriginalEvents();
 
     document.getElementById('logoutBtn').addEventListener('click', ()=>{
       isAdminLoggedIn = false;
-      try { sessionStorage.removeItem('hannah:isAdminLoggedIn'); sessionStorage.removeItem('hannah:adminLastPanel'); sessionStorage.removeItem('hannah:adminLastCbClass'); } catch(e){}
+      try { sessionStorage.removeItem('isAdminLoggedIn'); sessionStorage.removeItem('adminLastPanel'); sessionStorage.removeItem('adminLastCbClass'); } catch(e){}
       // 로그아웃하면 청소 당번표 쪽의 자동 로그인도 함께 해제한다.
-      try { localStorage.removeItem('hannah:schoolAdminUnlockedAt'); } catch(e){}
+      try { localStorage.removeItem('schoolAdminUnlockedAt'); } catch(e){}
       document.getElementById('adminDashboard').classList.add('hidden');
       document.getElementById('adminToggleBtn').classList.remove('hidden');
       document.getElementById('logoutBtn').classList.add('hidden');
@@ -3265,11 +3782,6 @@ installOriginalEvents();
       userNameEl.addEventListener('input', () => {
         const e = document.getElementById('nameError');
         if (e) { e.classList.add('hidden'); e.textContent = ''; }
-        if (cbAuthVerified && userNameEl.value.trim() !== cbAuthName) {
-          cbAuthVerified = false;
-          const previousForm = document.getElementById('userCbContent');
-          previousForm?.replaceChildren();
-        }
         // 소문자 알파벳 suffix → 대문자 자동 변환
         if (!composingUserName) {
           const cur = userNameEl.value;
@@ -3308,8 +3820,8 @@ installOriginalEvents();
           p.classList.toggle('hidden');
           const isNowOpen = !p.classList.contains('hidden');
           try {
-            if (isNowOpen) sessionStorage.setItem('hannah:adminLastPanel', panel);
-            else sessionStorage.removeItem('hannah:adminLastPanel');
+            if (isNowOpen) sessionStorage.setItem('adminLastPanel', panel);
+            else sessionStorage.removeItem('adminLastPanel');
           } catch(e){}
           if (panel === 'availabilityPanel') renderAvailabilityGrid();
           if (panel === 'scheduleNotesPanel'){ renderScheduleNotesList(); populateNoteClassroomSelect(); }
@@ -3325,7 +3837,7 @@ installOriginalEvents();
     // 관리자 세션 복원 시 마지막으로 열려있던 패널을 다시 여는 함수
     function restoreAdminLastPanel(){
       try {
-        const lastPanel = sessionStorage.getItem('hannah:adminLastPanel');
+        const lastPanel = sessionStorage.getItem('adminLastPanel');
         if (!lastPanel) return;
         const p = document.getElementById(lastPanel);
         if (!p) return;
@@ -3339,7 +3851,7 @@ installOriginalEvents();
           safeRender(renderChromebookPanel);
           // 선택했던 반도 함께 복원
           try {
-            const lastCb = JSON.parse(sessionStorage.getItem('hannah:adminLastCbClass') || 'null');
+            const lastCb = JSON.parse(sessionStorage.getItem('adminLastCbClass') || 'null');
             if (lastCb) { activeChromebookClass = lastCb; safeRender(renderChromebookPanel); }
           } catch(e){}
         }
@@ -3409,9 +3921,9 @@ installOriginalEvents();
 
         // 새로고침 시 관리자 로그인 상태 복원 (세션 유지 - 탭 닫으면 자동 해제)
         try {
-          if (sessionStorage.getItem('hannah:isAdminLoggedIn') === '1') {
+          if (sessionStorage.getItem('isAdminLoggedIn') === '1') {
             isAdminLoggedIn = true;
-            try { localStorage.setItem('hannah:schoolAdminUnlockedAt', String(Date.now())); } catch(e){}
+            try { localStorage.setItem('schoolAdminUnlockedAt', String(Date.now())); } catch(e){}
             document.getElementById('adminLoginForm').classList.add('hidden');
             document.getElementById('adminDashboard').classList.remove('hidden');
             document.getElementById('adminToggleBtn').classList.add('hidden');
@@ -3420,7 +3932,7 @@ installOriginalEvents();
             document.getElementById('userView').classList.add('hidden');
             renderAvailabilityGrid(); renderScheduleNotesList(); initializeYearSelect(); refreshAdminClassroomList(); populateNoteClassroomSelect();
             // 마지막으로 열려있던 패널 복원 (없으면 금일 신청현황 기본 표시)
-            const hadLastPanel = (function(){ try { return !!sessionStorage.getItem('hannah:adminLastPanel'); } catch(e){ return false; } })();
+            const hadLastPanel = (function(){ try { return !!sessionStorage.getItem('adminLastPanel'); } catch(e){ return false; } })();
             if (hadLastPanel) {
               restoreAdminLastPanel();
             } else {
@@ -3438,7 +3950,7 @@ installOriginalEvents();
             // 당번표는 남아있던 localStorage 신호를 그대로 보고 계속 관리자 모드로 열렸다.
             // 이 페이지가 "로그인 안 됨"으로 판단할 때마다 공유 신호도 함께 지워서, 두
             // 화면의 로그인 상태가 항상 같이 맞도록 한다.
-            try { localStorage.removeItem('hannah:schoolAdminUnlockedAt'); } catch(e){}
+            try { localStorage.removeItem('schoolAdminUnlockedAt'); } catch(e){}
           }
         } catch(e){ console.error('관리자 세션 복원 오류', e); }
       } catch(e){ console.error('초기화 오류', e); }
@@ -3452,7 +3964,14 @@ installOriginalEvents();
         const statusEl = document.getElementById('rosterStatus');
         statusEl.textContent = '파일 읽는 중...';
 
-        window.XLSX ??= await import('xlsx');
+        if (!window.XLSX) {
+          await new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+            s.onload = resolve; s.onerror = reject;
+            document.head.appendChild(s);
+          });
+        }
 
         const buf  = await file.arrayBuffer();
         const wb   = window.XLSX.read(buf, { type: 'array' });
@@ -3708,11 +4227,11 @@ installOriginalEvents();
         </div>
         <div class="mb-1 text-xs text-gray-500">권 완독 진행률 ${pct}%</div>
         <div class="w-full bg-gray-200 rounded-full h-3 mb-3">
-          <div class="bg-blue-500 h-3 rounded-full transition-all" data-meter="${pct}"></div>
+          <div class="bg-blue-500 h-3 rounded-full transition-all" style="width:${pct}%"></div>
         </div>
         <div class="mb-1 text-xs text-gray-500">장 읽기 진행률 ${chPct}%</div>
         <div class="w-full bg-gray-200 rounded-full h-2">
-          <div class="bg-blue-300 h-2 rounded-full transition-all" data-meter="${chPct}"></div>
+          <div class="bg-blue-300 h-2 rounded-full transition-all" style="width:${chPct}%"></div>
         </div>`;
     }
 
@@ -3742,7 +4261,7 @@ installOriginalEvents();
           <div class="flex items-center gap-2">
             <div class="text-sm font-medium ${isComplete ? 'text-blue-600' : 'text-gray-500'}">${checked}/${book.ch}</div>
             <div class="w-20 bg-gray-200 rounded-full h-2">
-              <div class="${isComplete ? 'bg-blue-500' : 'bg-blue-300'} h-2 rounded-full" data-meter="${Math.round(checked/book.ch*100)}"></div>
+              <div class="${isComplete ? 'bg-blue-500' : 'bg-blue-300'} h-2 rounded-full" style="width:${Math.round(checked/book.ch*100)}%"></div>
             </div>
             <span class="text-gray-400 text-xs">${isExpanded ? '▲' : '▼'}</span>
           </div>`;
@@ -3901,7 +4420,14 @@ installOriginalEvents();
 
     window.downloadBibleExcel = async function() {
       // SheetJS 로드
-      window.XLSX ??= await import('xlsx');
+      if (!window.XLSX) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+          s.onload = resolve; s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
       const allRoster = [...rosterMonWed, ...rosterTueThu];
       const seen = new Set();
       const students = allRoster.filter(s => {
@@ -4100,11 +4626,11 @@ installOriginalEvents();
             <div class="flex items-center gap-1.5">
               <span class="text-xs font-bold text-blue-600">${totalCompleted}<span class="text-xs text-gray-400 font-normal">/66</span></span>
               <div class="flex-1 bg-gray-200 rounded-full h-1.5">
-                <div class="bg-blue-400 h-1.5 rounded-full" data-meter="${pct}"></div>
+                <div class="bg-blue-400 h-1.5 rounded-full" style="width:${pct}%"></div>
               </div>
             </div>
             ${hasRange ? `<div class="text-base font-bold text-orange-500 mt-1.5 pt-1.5 border-t border-orange-100">${rangeCompleted}권 완독 · ${rangeChapters}장</div>` : ''}
-            ${(userData.password) ? `<button data-action-click="${encodeAction("resetBiblePassword",[s.name])}" class="mt-1 w-full px-1 py-0.5 text-xs bg-gray-100 text-gray-400 rounded hover:bg-red-50 hover:text-red-500">🔑 초기화</button>` : ''}`;
+            ${(userData.password) ? `<button onclick="window.resetBiblePassword('${s.name}')" class="mt-1 w-full px-1 py-0.5 text-xs bg-gray-100 text-gray-400 rounded hover:bg-red-50 hover:text-red-500">🔑 초기화</button>` : ''}`;
           grid.appendChild(card);
         });
         section.appendChild(grid);
@@ -4113,19 +4639,6 @@ installOriginalEvents();
     }
 
     async function init(){ try{ await _ensureLoadedAndRender(); } catch(e){ console.error('init 오류', e); } }
-    if (new URLSearchParams(location.search).get('test') === 'supabase-classroom') {
-      window.bookClassroom = window.attemptDeleteBooking = () => {};
-      import('./classroom-supabase-trial.js').then(({ connectClassroomTrial }) => {
-        connectClassroomTrial({
-          selectedDateKey: () => selectedDate && getDateKey(selectedDate),
-          apply: async data => {
-            await Promise.all(Object.entries(data).map(([key, value]) => set(ref(database, key), value)));
-            safeRender(renderCalendar);
-            safeRender(renderClassrooms);
-          }
-        });
-      }).catch(error => console.error('강의실 테스트 연결 오류', error));
-    }
     init();
 
     // 디버그 전역
@@ -4135,4 +4648,198 @@ installOriginalEvents();
     window.bookings = bookings;
     window.archivedBookings = archivedBookings;
 
-  
+  </script>
+
+  <script type="module">
+    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getDatabase, ref, onValue } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+
+    // ── 청소 당번표(cleaning_duty_3.html) 데이터 읽기 전용 패널 ──────────────
+    // 같은 Firebase 프로젝트를 그대로 사용하되, 위 메인 스크립트가 이미 앱을 초기화해두었으면
+    // 그 앱을 재사용한다(같은 설정으로 initializeApp을 두 번 부르면 오류가 나기 때문).
+    // 이 스크립트는 cleaningDuty 노드를 읽기만 하고 절대 쓰지 않으므로, 기존 예약/성경읽기/
+    // 인원체크 기능에는 영향이 없다.
+    const cdFirebaseConfig = { /* Firebase 설정값은 저장소에 남기지 않음 */ };
+    const cdApp = getApps().length ? getApp() : initializeApp(cdFirebaseConfig);
+    const cdDb = getDatabase(cdApp);
+
+    const CD_CLASS_IDS = ['6학년','7-1','7-2','8-1','8-2'];
+    const CD_WEEKDAYS = ['월','화','수','목','금'];
+
+    let cdQuarter = { weeks: [] };
+    let cdZones = {};
+    let cdClassroomAssignment = {};
+    let cdRecyclingAssignment = {};
+    let cdWeekdayAssignment = {};
+    let cdFridayLabel = {};
+    let cdSelectedDate = new Date();
+
+    function cdIsNonHomeDayDuty(cid, day, name){
+      const homeDay = (cdWeekdayAssignment[cid] && cdWeekdayAssignment[cid][name] && cdWeekdayAssignment[cid][name].day) || '';
+      return !!homeDay && ['월','화','수','목'].includes(homeDay) && homeDay !== day;
+    }
+
+    // 담임교사 요청(2026-09-XX): 구역 이름 없이 이름만 쭉 나열되면 어느 구역에 누가 배정됐는지
+    // 구분이 안 돼 가독성이 떨어진다 — 구역별로 행을 나눈 표로 보여주기 위해, 각 구역의 이름
+    // 목록(HTML)만 배열로 반환한다(표를 그리는 건 renderCleaningForDate 쪽에서 담당).
+    // 분리수거 겹침·보강(원래 요일이 아닌 날 청소) 강조는 기존과 동일하게 유지한다.
+    function cdZoneRows(cid, weekNo, day){
+      const zoneList = cdZones[cid] || [];
+      const cellData = (cdClassroomAssignment[cid] && cdClassroomAssignment[cid][weekNo] && cdClassroomAssignment[cid][weekNo][day]) || {};
+      const dateRecycling = (cdRecyclingAssignment[weekNo] && cdRecyclingAssignment[weekNo][day]) || [];
+      const wdMapForCid = cdWeekdayAssignment[cid] || {};
+      return zoneList.map(z => {
+        const cell = cellData[z.name];
+        const names = (cell?.names || []).map(n => {
+          if (dateRecycling.includes(n)){
+            return `<span style="background:#fee2e2;color:#991b1b;font-weight:700;border-radius:4px;padding:0 4px;" title="이 날 분리수거 당번과 겹칩니다">⚠${n}</span>`;
+          } else if (cdIsNonHomeDayDuty(cid, day, n)){
+            const homeDay = (wdMapForCid[n]||{}).day;
+            return `<span style="color:#2563eb;font-weight:700;" title="원래 요일(${homeDay||'?'}요일)이 아닌 이 날 보강으로 청소하게 된 학생입니다">${n}</span>`;
+          }
+          return n;
+        });
+        return { zone: z.name, namesHtml: names.length ? names.join(', ') : '-' };
+      });
+    }
+
+    // 임의의 날짜가 청소 당번표 쿼터의 몇 주차·무슨 요일에 해당하는지 계산한다.
+    // (쿼터 시작일은 항상 월요일이라고 가정 — cleaning_duty_3.html의 달력 생성 로직과 동일)
+    function cdFindWeekDay(dateObj){
+      if (!cdQuarter.startDate || !cdQuarter.weeks || !cdQuarter.weeks.length) return null;
+      const start = new Date(cdQuarter.startDate + 'T00:00:00');
+      const startOnly = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const target = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      const diffDays = Math.round((target - startOnly) / 86400000);
+      if (diffDays < 0) return null;
+      const weekIdx = Math.floor(diffDays / 7);
+      if (weekIdx >= (cdQuarter.weekCount || cdQuarter.weeks.length)) return null;
+      const dayIdx = diffDays % 7; // 0=월 ... 4=금, 5=토, 6=일
+      if (dayIdx >= 5) return { weekend: true };
+      return { weekNo: weekIdx + 1, day: CD_WEEKDAYS[dayIdx] };
+    }
+
+    function renderCleaningForDate(dateObj){
+      const body = document.getElementById('cleaningPanelBody');
+      const title = document.getElementById('cleaningPanelTitle');
+      if (!body || !title) return;
+      cdSelectedDate = dateObj;
+      const m = dateObj.getMonth() + 1, d = dateObj.getDate();
+      const dowFull = ['일','월','화','수','목','금','토'][dateObj.getDay()];
+      const t = new Date();
+      const isToday = dateObj.getFullYear() === t.getFullYear() && dateObj.getMonth() === t.getMonth() && dateObj.getDate() === t.getDate();
+      title.textContent = `🧹 ${isToday ? '오늘' : `${m}/${d}`} 청소 당번 (${dowFull})`;
+
+      if (!cdQuarter.weeks || !cdQuarter.weeks.length){
+        body.innerHTML = '청소 당번표가 아직 설정되지 않았습니다.';
+        return;
+      }
+      const wd = cdFindWeekDay(dateObj);
+      if (!wd){
+        body.innerHTML = '이 날짜는 청소 당번표 기간(쿼터) 밖입니다.';
+        return;
+      }
+      if (wd.weekend){
+        body.innerHTML = '주말은 청소 당번이 없습니다.';
+        return;
+      }
+      const thCls = 'border border-emerald-200 bg-emerald-100 px-2 py-1 text-emerald-800 font-bold text-left';
+      const tdCls = 'border border-emerald-200 px-2 py-1 align-top';
+      // 담임교사 요청: 반마다 줄 배경색을 번갈아 줘서(6학년=연한 초록, 7-1=조금 더 연한 연두,
+      // 7-2=연한 초록, 8-1=연한 연두, 8-2=연한 초록 …) 반 구분이 표에서 한눈에 들어오게 한다.
+      const CD_BAND_COLORS = ['#ecfdf5', '#f7fee7']; // [연한 초록(emerald-50), 조금 더 연한 연두(lime-50)]
+      const bandColorFor = (ci) => CD_BAND_COLORS[ci % 2];
+      let html = '';
+      if (wd.day === '금'){
+        html += '<div class="text-xs text-emerald-700 mb-2">금요일은 반별 문구로 안내됩니다.</div>';
+        html += '<div class="overflow-x-auto"><table class="w-full text-xs" style="border-collapse:collapse;">';
+        html += `<tr><th class="${thCls}">반</th><th class="${thCls}">안내</th></tr>`;
+        CD_CLASS_IDS.forEach((cid, ci) => {
+          const label = (cdFridayLabel[cid] && cdFridayLabel[cid][wd.weekNo]) || '다같이';
+          const bg = `background:${bandColorFor(ci)};`;
+          html += `<tr><td class="${tdCls} font-bold" style="${bg}">${cid}</td><td class="${tdCls}" style="${bg}">${label}</td></tr>`;
+        });
+        html += '</table></div>';
+      } else {
+        html += '<div class="overflow-x-auto"><table class="w-full text-xs" style="border-collapse:collapse;">';
+        html += `<tr><th class="${thCls}">반</th><th class="${thCls}">구역</th><th class="${thCls}">담당 학생</th></tr>`;
+        CD_CLASS_IDS.forEach((cid, ci) => {
+          const bg = `background:${bandColorFor(ci)};`;
+          const rows = cdZoneRows(cid, wd.weekNo, wd.day);
+          if (!rows.length){
+            html += `<tr><td class="${tdCls} font-bold" style="${bg}">${cid}</td><td class="${tdCls}" style="${bg}" colspan="2">구역 정보 없음</td></tr>`;
+            return;
+          }
+          rows.forEach((r, idx) => {
+            html += '<tr>';
+            if (idx === 0) html += `<td class="${tdCls} font-bold" style="${bg}" rowspan="${rows.length}">${cid}</td>`;
+            html += `<td class="${tdCls}" style="${bg}">${r.zone}</td><td class="${tdCls}" style="${bg}">${r.namesHtml}</td>`;
+            html += '</tr>';
+          });
+        });
+        html += '</table></div>';
+        const recy = (cdRecyclingAssignment[wd.weekNo] && cdRecyclingAssignment[wd.weekNo][wd.day]) || [];
+        html += `<div class="mt-2 pt-2 border-t border-emerald-200"><b>♻️ 분리수거</b>: ${recy.length ? recy.join(', ') : '-'}</div>`;
+      }
+      body.innerHTML = html;
+      cdSyncPanelHeight();
+    }
+
+    // 담임교사 요청(2026-09-XX): 청소 당번 패널을 스크롤로 줄여서 맞추니 한눈에 안 보여 불편하다 —
+    // 대신 반대로, 패널의 원래(스크롤 없는) 전체 높이에 맞춰 "달력 쪽"을 늘린다. 요일 헤더 줄은
+    // 원래 크기 그대로 두고, 날짜 줄들만 남는 높이를 균등하게 나눠 가져서 칸이 커진다. 모바일처럼
+    // 한 줄로 쌓이는 화면(768px 미만)에서는 굳이 맞출 필요가 없으므로 원래 크기로 되돌린다.
+    function cdSyncPanelHeight(){
+      const calBox = document.getElementById('calendarCard');
+      const panelBox = document.getElementById('cleaningPanelCard');
+      const calGrid = document.getElementById('calendar');
+      if (!calBox || !panelBox || !calGrid) return;
+
+      // 먼저 원래 크기로 되돌려서 정확한 자연 높이를 다시 잰다(이전에 늘려놓은 값이 남아있지
+      // 않도록).
+      calGrid.style.height = '';
+      calGrid.style.gridTemplateRows = '';
+
+      if (!window.matchMedia('(min-width: 768px)').matches) return; // 모바일은 원래 크기 유지
+
+      const naturalGridHeight = calGrid.offsetHeight;
+      // 관리자 대시보드가 열려 있는 등 달력이 화면에서 숨겨진 상태(display:none)라면
+      // offsetHeight가 0으로 나온다 — 이때 그대로 계산해서 적용하면 나중에 달력이 다시
+      // 보일 때 0으로 찌그러진 채로 남는다. 그런 경우는 아무것도 바꾸지 않고 건너뛴다.
+      if (naturalGridHeight === 0) return;
+
+      const navRow = calBox.children[0];
+      const navHeight = navRow ? navRow.offsetHeight : 0;
+      const navMarginBottom = navRow ? (parseFloat(getComputedStyle(navRow).marginBottom) || 0) : 0;
+      const targetGridHeight = Math.max(naturalGridHeight, panelBox.offsetHeight - navHeight - navMarginBottom);
+
+      // 전체 칸 수에서 요일 헤더(7칸)를 뺀 나머지를 7로 나누면 날짜 줄 수(보통 5~6줄)가 나온다.
+      const totalCells = calGrid.children.length;
+      const weekRows = Math.max(1, Math.round((totalCells - 7) / 7));
+      calGrid.style.height = targetGridHeight + 'px';
+      calGrid.style.gridTemplateRows = `auto repeat(${weekRows}, 1fr)`;
+    }
+    window.addEventListener('resize', () => cdSyncPanelHeight());
+
+    // index.html의 메인 달력(renderCalendar)이 날짜 버튼을 클릭할 때 이 함수를 호출한다.
+    window.__showCleaningForDate = renderCleaningForDate;
+    window.__syncCleaningPanelHeight = cdSyncPanelHeight;
+
+    onValue(ref(cdDb, 'cleaningDuty'), (snap) => {
+      const data = snap.val() || {};
+      cdQuarter = data.quarter || { weeks: [] };
+      if (!cdQuarter.weeks) cdQuarter.weeks = [];
+      cdZones = data.zones || {};
+      cdClassroomAssignment = data.classroomAssignment || {};
+      cdRecyclingAssignment = data.recyclingAssignment || {};
+      cdWeekdayAssignment = data.weekdayAssignment || {};
+      cdFridayLabel = data.fridayLabel || {};
+      renderCleaningForDate(cdSelectedDate);
+    }, (err) => {
+      console.error('청소 당번표 데이터를 불러오지 못했습니다', err);
+      const body = document.getElementById('cleaningPanelBody');
+      if (body) body.textContent = '청소 당번표 데이터를 불러오지 못했습니다.';
+    });
+  </script>
+</body>
+</html>

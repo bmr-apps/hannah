@@ -1,3 +1,4 @@
+/* 자동 생성: scripts/port-legacy.mjs — legacy/cleaning_duty_3.html 의 <style> */
 
   :root{
     --blue:#2563eb; --blue-dark:#1d4ed8; --green:#16a34a; --amber:#d97706; --red:#dc2626;
@@ -101,9 +102,3 @@
     .no-print{ display:none !important; }
     *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; color-adjust:exact !important; }
   }
-
-/* Keep wide tables scrollable without widening the phone layout. */
-#assignTable, #statsTable, #rosterTable, #recyclingTable, #todayTable {
-  max-width: 100%;
-  overflow-x: auto;
-}

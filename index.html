@@ -1,20 +1,19 @@
 <!DOCTYPE html>
-<html lang="ko">
+<!-- 자동 생성 파일입니다. 직접 고치지 말고 legacy/index.html 을 고친 뒤 node scripts/port-legacy.mjs 를 실행하세요. -->
+<html lang="ko" data-page="index">
 <head>
-<meta name="robots" content="noindex">
-<link rel="stylesheet" href="./src/original-attributes.css">
   <meta charset="utf-8" />
+  <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>학교생활지원 시스템(4.6)</title>
-
-  <link rel="stylesheet" href="./src/classroom.css">
+  <title>학교생활지원 시스템(4.7)</title>
+  <link rel="stylesheet" href="./src/generated/index.css">
 </head>
 <body class="bg-gray-50 min-h-screen">
   <div class="max-w-7xl mx-auto p-6">
     <div class="bg-white rounded-lg shadow-lg p-6">
-      <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:items-center mb-6">
-        <h1 class="text-3xl font-bold text-gray-800 cursor-pointer hover:text-blue-700 transition-colors" data-action-click="%5B%22location.reload%22%5D">학교생활지원 시스템</h1>
-        <div class="flex flex-wrap items-center gap-2">
+      <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-gray-800 cursor-pointer hover:text-blue-700 transition-colors" data-onclick="location.reload()">학교생활지원 시스템</h1>
+        <div class="flex items-center space-x-2">
           <a href="cleaning_duty_3.html" target="_blank" rel="noopener" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 inline-block">🧹 청소 당번표</a>
           <button id="biblePageBtn" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">📖 성경읽기</button>
           <button id="adminToggleBtn" class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">관리자 로그인</button>
@@ -37,7 +36,7 @@
       <!-- 관리자 대시보드 -->
       <div id="adminDashboard" class="hidden">
         <h2 class="text-2xl font-bold mb-6">관리자 대시보드</h2>
-        <div class="grid grid-cols-10 gap-2 mb-6" data-original-style="4">
+        <div class="grid grid-cols-10 gap-2 mb-6" data-style="word-break:keep-all;">
           <button id="passwordChangeBtn" class="px-2 py-2 bg-orange-600 text-white rounded hover:bg-orange-700">비밀번호 변경</button>
           <button id="attendanceBtn" class="px-2 py-2 bg-purple-600 text-white rounded hover:bg-purple-700">인원체크</button>
           <button id="timeSettingsBtn" class="px-2 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">시간 설정</button>
@@ -78,9 +77,9 @@
                 <span class="text-gray-400 text-xs">일</span>
               </div>
             </div>
-            <button data-action-click="%5B%22applyBibleRange%22%5D" class="px-4 py-1.5 bg-blue-600 text-white text-sm font-bold rounded hover:bg-blue-700">조회</button>
-            <button data-action-click="%5B%22clearBibleRange%22%5D" class="px-3 py-1.5 bg-gray-200 text-gray-600 text-sm rounded hover:bg-gray-300">전체</button>
-            <button data-action-click="%5B%22downloadBibleExcel%22%5D" class="px-3 py-1.5 bg-green-600 text-white text-sm font-bold rounded hover:bg-green-700">📥 엑셀 다운로드</button>
+            <button data-onclick="window.applyBibleRange()" class="px-4 py-1.5 bg-blue-600 text-white text-sm font-bold rounded hover:bg-blue-700">조회</button>
+            <button data-onclick="window.clearBibleRange()" class="px-3 py-1.5 bg-gray-200 text-gray-600 text-sm rounded hover:bg-gray-300">전체</button>
+            <button data-onclick="window.downloadBibleExcel()" class="px-3 py-1.5 bg-green-600 text-white text-sm font-bold rounded hover:bg-green-700">📥 엑셀 다운로드</button>
             <div id="bibleRangeLabel" class="text-sm text-blue-700 font-medium hidden"></div>
           </div>
           <div id="bibleAdminList"></div>
@@ -105,11 +104,11 @@
 
           <!-- 요일 탭 -->
           <div class="flex gap-2 mb-4">
-            <button id="tabMonWed" data-action-click="%5B%22switchRosterTab%22%2C%22monwed%22%5D"
+            <button id="tabMonWed" data-onclick="window.switchRosterTab('monwed')"
               class="px-4 py-2 rounded-lg text-sm font-medium border transition-all">
               월·수 명단
             </button>
-            <button id="tabTueThu" data-action-click="%5B%22switchRosterTab%22%2C%22tuethu%22%5D"
+            <button id="tabTueThu" data-onclick="window.switchRosterTab('tuethu')"
               class="px-4 py-2 rounded-lg text-sm font-medium border transition-all">
               화·목 명단
             </button>
@@ -199,8 +198,8 @@
             <div class="flex flex-wrap gap-2 items-center mb-2">
               <span class="text-sm text-gray-600">날짜 추가:</span>
               <input type="date" id="thursdayRuleDateInput" class="px-2 py-1 border rounded text-sm">
-              <button data-action-click="%5B%22addThuRuleDate%22%5D" class="px-3 py-1 bg-orange-500 text-white text-sm font-bold rounded hover:bg-orange-600">+ 추가</button>
-              <button data-action-click="%5B%22clearThuRuleDay%22%5D" class="px-3 py-1 bg-gray-400 text-white text-sm font-bold rounded hover:bg-gray-500">전체 삭제</button>
+              <button data-onclick="window.addThuRuleDate()" class="px-3 py-1 bg-orange-500 text-white text-sm font-bold rounded hover:bg-orange-600">+ 추가</button>
+              <button data-onclick="window.clearThuRuleDay()" class="px-3 py-1 bg-gray-400 text-white text-sm font-bold rounded hover:bg-gray-500">전체 삭제</button>
               <span id="thuRuleSaveMsg" class="text-xs text-green-600 hidden">✅ 저장됨</span>
             </div>
             <div id="thuRuleDateTags" class="flex flex-wrap gap-2 min-h-8"></div>
@@ -209,9 +208,9 @@
 
           <!-- 탭 -->
           <div class="flex gap-2 mb-4">
-            <button id="availTabBase" data-action-click="%5B%22switchAvailTab%22%2C%22base%22%5D"
+            <button id="availTabBase" data-onclick="window.switchAvailTab('base')"
               class="px-4 py-2 text-sm font-bold rounded-lg bg-blue-600 text-white">📋 정기 설정</button>
-            <button id="availTabTemp" data-action-click="%5B%22switchAvailTab%22%2C%22temp%22%5D"
+            <button id="availTabTemp" data-onclick="window.switchAvailTab('temp')"
               class="px-4 py-2 text-sm font-bold rounded-lg bg-white text-gray-600 border border-gray-300">⚡ 일시적 변경</button>
           </div>
 
@@ -231,7 +230,7 @@
           <div id="availPanelTemp" class="hidden">
             <p class="text-xs text-gray-500 mb-4">⚡ 특정 날짜에만 적용할 설정입니다. 해당 날짜가 지나면 자동으로 정기설정으로 복귀합니다.</p>
 
-            <div class="flex flex-col md:flex-row gap-4" data-original-style="5">
+            <div class="flex flex-col md:flex-row gap-4" data-style="align-items:flex-start;">
 
               <!-- 왼쪽: 날짜 2개 + 불러오기 -->
               <div class="w-full md:w-64 space-y-3">
@@ -248,13 +247,13 @@
                   <input type="date" id="tempAvailDate" class="w-full px-3 py-2 border-2 border-orange-200 rounded-lg text-sm bg-white">
                 </div>
                 <!-- 불러오기 버튼 -->
-                <button data-action-click="%5B%22loadTempAvail%22%5D" class="w-full px-3 py-3 bg-yellow-500 text-white text-sm font-bold rounded-xl hover:bg-yellow-600">
+                <button data-onclick="window.loadTempAvail()" class="w-full px-3 py-3 bg-yellow-500 text-white text-sm font-bold rounded-xl hover:bg-yellow-600">
                   📂 불러오기
                 </button>
               </div>
 
               <!-- 화살표 -->
-              <div class="flex items-center" data-original-style="6">▶</div>
+              <div class="flex items-center" data-style="padding-top:80px;color:#f59e0b;font-size:1.8rem;flex-shrink:0;">▶</div>
 
               <!-- 오른쪽: 편집 영역 -->
               <div id="tempEditSection" class="hidden flex-1">
@@ -264,7 +263,7 @@
                     <p id="tempEditDateLabel" class="text-base font-bold text-orange-800"></p>
                   </div>
                   <div class="flex gap-2 items-center">
-                    <button data-action-click="%5B%22saveTempAvail%22%5D" class="px-4 py-2 bg-orange-500 text-white text-sm font-bold rounded-lg hover:bg-orange-600">
+                    <button data-onclick="window.saveTempAvail()" class="px-4 py-2 bg-orange-500 text-white text-sm font-bold rounded-lg hover:bg-orange-600">
                       💾 저장
                     </button>
                     <span id="tempAvailSaveMsg" class="text-xs text-green-600 hidden">✅ 저장됨</span>
@@ -274,7 +273,7 @@
               </div>
 
               <!-- 불러오기 전 안내 -->
-              <div id="tempEditPlaceholder" class="flex-1 flex items-center justify-center" data-original-style="7">
+              <div id="tempEditPlaceholder" class="flex-1 flex items-center justify-center" data-style="min-height:120px;">
                 <p class="text-gray-400 text-center text-sm">← 날짜를 입력하고<br>불러오기를 누르세요</p>
               </div>
 
@@ -299,9 +298,9 @@
           <div id="historySubTabs" class="hidden">
             <div id="historyDateLabel" class="text-sm font-bold text-teal-700 mb-3"></div>
             <div class="flex gap-2 mb-4 border-b pb-2">
-              <button id="histSubTabClassroom" data-action-click="%5B%22switchHistorySubTab%22%2C%22classroom%22%5D"
+              <button id="histSubTabClassroom" data-onclick="window.switchHistorySubTab('classroom')"
                 class="px-4 py-2 text-sm font-bold rounded-t-lg bg-blue-600 text-white">🏫 강의실 신청 현황</button>
-              <button id="histSubTabChromebook" data-action-click="%5B%22switchHistorySubTab%22%2C%22chromebook%22%5D"
+              <button id="histSubTabChromebook" data-onclick="window.switchHistorySubTab('chromebook')"
                 class="px-4 py-2 text-sm font-bold rounded-t-lg bg-white text-gray-600 border border-gray-300">💻 크롬북 신청 현황</button>
             </div>
             <div id="histSubPanelClassroom">
@@ -317,21 +316,21 @@
           <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
             <h3 class="text-lg font-bold">금일 신청 현황 (관리자)</h3>
             <div class="flex gap-2 items-center flex-wrap">
-              <button id="selfCheckModeBtn" data-action-click="%5B%22toggleSelfCheckMode%22%5D"
+              <button id="selfCheckModeBtn" data-onclick="window.toggleSelfCheckMode()"
                 class="px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700">
                 🙋 자기체크 모드 ON
               </button>
               <span class="text-xs text-gray-400">|</span>
               <span class="text-xs text-gray-500">인원체크 명단:</span>
-              <button id="todayTabMonWed" data-action-click="%5B%22switchRosterTab%22%2C%22monwed%22%5D" class="px-3 py-1 rounded text-sm font-medium border transition-all">월·수</button>
-              <button id="todayTabTueThu" data-action-click="%5B%22switchRosterTab%22%2C%22tuethu%22%5D" class="px-3 py-1 rounded text-sm font-medium border transition-all">화·목</button>
+              <button id="todayTabMonWed" data-onclick="window.switchRosterTab('monwed')" class="px-3 py-1 rounded text-sm font-medium border transition-all">월·수</button>
+              <button id="todayTabTueThu" data-onclick="window.switchRosterTab('tuethu')" class="px-3 py-1 rounded text-sm font-medium border transition-all">화·목</button>
             </div>
           </div>
           <!-- 서브탭 -->
           <div class="flex gap-2 mb-4 border-b pb-2">
-            <button id="todaySubTabClassroom" data-action-click="%5B%22switchTodaySubTab%22%2C%22classroom%22%5D"
+            <button id="todaySubTabClassroom" data-onclick="window.switchTodaySubTab('classroom')"
               class="px-4 py-2 text-sm font-bold rounded-t-lg bg-blue-600 text-white">🏫 강의실 신청 현황</button>
-            <button id="todaySubTabChromebook" data-action-click="%5B%22switchTodaySubTab%22%2C%22chromebook%22%5D"
+            <button id="todaySubTabChromebook" data-onclick="window.switchTodaySubTab('chromebook')"
               class="px-4 py-2 text-sm font-bold rounded-t-lg bg-white text-gray-600 border border-gray-300">💻 크롬북 신청 현황</button>
           </div>
           <!-- 강의실 신청 현황 서브탭 -->
@@ -362,22 +361,22 @@
           <div class="mb-4">
             <label class="block text-sm font-medium text-gray-700 mb-2">반 선택</label>
             <div class="flex flex-wrap gap-2">
-              <button data-action-click="%5B%22selectChromebookClass%22%2C%226%22%2C%220%22%5D" id="cbClassBtn_6_0"
+              <button data-onclick="window.selectChromebookClass('6','0')" id="cbClassBtn_6_0"
                 class="px-4 py-2 text-sm font-bold rounded-lg border-2 border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">6학년</button>
-              <button data-action-click="%5B%22selectChromebookClass%22%2C%227%22%2C%221%22%5D" id="cbClassBtn_7_1"
+              <button data-onclick="window.selectChromebookClass('7','1')" id="cbClassBtn_7_1"
                 class="px-4 py-2 text-sm font-bold rounded-lg border-2 border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">7-1반</button>
-              <button data-action-click="%5B%22selectChromebookClass%22%2C%227%22%2C%222%22%5D" id="cbClassBtn_7_2"
+              <button data-onclick="window.selectChromebookClass('7','2')" id="cbClassBtn_7_2"
                 class="px-4 py-2 text-sm font-bold rounded-lg border-2 border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">7-2반</button>
-              <button data-action-click="%5B%22selectChromebookClass%22%2C%228%22%2C%221%22%5D" id="cbClassBtn_8_1"
+              <button data-onclick="window.selectChromebookClass('8','1')" id="cbClassBtn_8_1"
                 class="px-4 py-2 text-sm font-bold rounded-lg border-2 border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">8-1반</button>
-              <button data-action-click="%5B%22selectChromebookClass%22%2C%228%22%2C%222%22%5D" id="cbClassBtn_8_2"
+              <button data-onclick="window.selectChromebookClass('8','2')" id="cbClassBtn_8_2"
                 class="px-4 py-2 text-sm font-bold rounded-lg border-2 border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">8-2반</button>
             </div>
           </div>
           <!-- 학생 목록 -->
           <div id="chromebookStudentList" class="hidden">
             <div id="chromebookStudentTable"></div>
-            <button id="chromebookSaveBtn" data-action-click="%5B%22saveChromebookBookings%22%5D"
+            <button id="chromebookSaveBtn" data-onclick="window.saveChromebookBookings()"
               class="mt-4 w-full px-4 py-3 bg-cyan-600 text-white font-bold rounded-lg hover:bg-cyan-700">💾 저장</button>
             <p id="chromebookSaveMsg" class="text-center text-sm text-green-600 mt-2 hidden">✅ 저장되었습니다.</p>
           </div>
@@ -420,19 +419,19 @@
 
         <!-- 탭 버튼 -->
         <div class="flex gap-2 mb-4 border-b pb-2">
-          <button id="userTabClassroom" data-action-click="%5B%22switchUserTab%22%2C%22classroom%22%5D"
+          <button id="userTabClassroom" data-onclick="window.switchUserTab('classroom')"
             class="px-5 py-2 text-sm font-bold rounded-t-lg bg-blue-600 text-white">🏫 강의실 신청</button>
-          <button id="userTabChromebook" data-action-click="%5B%22switchUserTab%22%2C%22chromebook%22%5D"
+          <button id="userTabChromebook" data-onclick="window.switchUserTab('chromebook')"
             class="px-5 py-2 text-sm font-bold rounded-t-lg bg-white text-gray-600 border border-gray-300">💻 크롬북 신청</button>
         </div>
 
         <!-- 강의실 신청 패널 -->
         <div id="userPanelClassroom">
           <div class="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-            <p class="text-yellow-700 text-sm">📌관리자가 허용 설정한 강의실·시간대에 한해 하루 1건만 신청 가능합니다.</p>
+            <p class="text-yellow-700 text-sm">📌관리자가 허용 설정한 <b>강의실·시간대에 한해 하루 1건만 신청 가능</b>합니다.</p>
             <p class="text-yellow-700 text-sm mt-1">📌특수허용: 목요일 규칙 적용 요일(기본: 목요일)에 도서관(저녁1/저녁2), 강당(저녁2)은 누구든 신청 가능. 단, 도서관 저녁2와 강당 저녁2는 중복 불가능.</p>
             <p class="text-yellow-700 text-sm mt-1">🏫 학년 교실(6학년, 7-1, 7-2, 8-1, 8-2)의 저녁1/저녁2교시도 같은 목요일 규칙으로 중복 신청이 가능하며, 해당 학년 학생만 신청할 수 있습니다(예: 7학년은 7-1 또는 7-2 중 선택).</p>
-            <p class="text-yellow-700 text-sm mt-1">🎵 동아리/밴드/찬양팀 활동: '동아리', '밴드', '찬양팀' 특이사항이 있는 강의실을 신청한 경우, 같은 날 1개의 강의실을 추가로 신청할 수 있습니다.</p>
+            <p class="text-yellow-700 text-sm mt-1">🎵 동아리/밴드/찬양팀/축제 활동: '동아리', '밴드', '찬양팀', '축제' 특이사항이 있는 강의실을 신청한 경우, <b>배정 된 강의실을 먼저 신청 후 같은 날 1개의 강의실을 추가로 신청</b>할 수 있습니다.</p>
           </div>
           <div id="classroomSection" class="hidden">
             <h2 id="selectedDateTitle" class="text-xl font-bold mb-4">강의실 현황</h2>
@@ -488,37 +487,33 @@
       <!-- 비밀번호 관리 -->
       <div class="mb-4 p-3 bg-white border border-blue-100 rounded-xl flex flex-wrap items-center gap-3">
         <span class="text-xs text-gray-500">현재 비밀번호:</span>
-        <button id="bibleShowPwBtn" data-action-click="%5B%22toggleBiblePw%22%5D"
+        <button id="bibleShowPwBtn" data-onclick="window.toggleBiblePw()"
           class="text-sm text-blue-600 underline hover:text-blue-800">🔍 보기</button>
         <span id="bibleCurrentPw" class="font-mono text-sm text-blue-700 font-bold hidden"></span>
         <span class="text-xs text-gray-400">|</span>
         <input id="bibleNewPw" type="text" placeholder="새 비밀번호 입력"
           class="px-2 py-1 border border-gray-300 rounded text-sm focus:border-blue-400 focus:outline-none w-40">
-        <button data-action-click="%5B%22saveBiblePassword%22%5D" class="px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600">변경</button>
+        <button data-onclick="window.saveBiblePassword()" class="px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600">변경</button>
         <span id="bibleNewPwMsg" class="text-xs text-green-600 hidden">✅ 변경되었습니다</span>
       </div>
       <div id="bibleProgressCard" class="mb-5 p-4 bg-white border border-blue-200 rounded-xl shadow-sm"></div>
       <div class="flex gap-2 mb-4">
-        <button id="bibleTabOT" data-action-click="%5B%22switchBibleTab%22%2C%22OT%22%5D"
+        <button id="bibleTabOT" data-onclick="window.switchBibleTab('OT')"
           class="px-4 py-2 text-sm font-bold rounded-lg bg-blue-600 text-white">구약 (39권)</button>
-        <button id="bibleTabNT" data-action-click="%5B%22switchBibleTab%22%2C%22NT%22%5D"
+        <button id="bibleTabNT" data-onclick="window.switchBibleTab('NT')"
           class="px-4 py-2 text-sm font-bold rounded-lg bg-white text-gray-600 border border-gray-300">신약 (27권)</button>
       </div>
       <div id="bibleBookGrid"></div>
       <div class="mt-4 text-center">
-        <button id="bibleSaveBtn" data-action-click="%5B%22saveBibleProgress%22%5D"
+        <button id="bibleSaveBtn" data-onclick="window.saveBibleProgress()"
           class="px-8 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 text-lg">💾 저장</button>
         <p id="bibleSaveMsg" class="text-green-600 text-sm mt-2 hidden">✅ 저장되었습니다!</p>
       </div>
     </div>
   </div>
 
-  <script type="module" src="./src/classroom-0.js"></script>
+  <script type="module" src="./src/generated/index-0.js"></script>
 
-  <script type="module" src="./src/classroom-1.js"></script>
-<footer class="school-preview-footer">
-  <a href="./" aria-label="학교생활지원 시스템 첫 화면"><img src="./src/school-mark.svg" width="28" height="28" alt=""></a>
-  <span>가상 데이터 테스트 화면</span>
-</footer>
+  <script type="module" src="./src/generated/index-1.js"></script>
 </body>
 </html>

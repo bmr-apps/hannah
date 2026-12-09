@@ -1,14 +1,276 @@
-import { encodeAction, installOriginalEvents } from './original-events.js';
-installOriginalEvents();
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>청소 당번표</title>
+<style>
+  :root{
+    --blue:#2563eb; --blue-dark:#1d4ed8; --green:#16a34a; --amber:#d97706; --red:#dc2626;
+    --sky:#0284c7; --sky-light:#e0f2fe; --sky-border:#bae6fd;
+    --violet:#7c3aed; --violet-dark:#6d28d9; --violet-light:#ede9fe; --violet-border:#ddd6fe;
+    --gray-50:#f9fafb; --gray-100:#f3f4f6; --gray-200:#e5e7eb; --gray-300:#d1d5db;
+    --gray-500:#6b7280; --gray-700:#374151; --gray-800:#1f2937;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--gray-50); color:var(--gray-800);
+        font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+  .wrap{ max-width:1000px; margin:0 auto; padding:24px 16px 80px; }
+  .card{ background:#fff; border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
+  h1{ font-size:1.5rem; font-weight:800; margin:0 0 4px; }
+  .subtitle{ color:var(--gray-500); font-size:.82rem; margin:0 0 16px; }
+  .notice{ background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; font-size:.78rem;
+            border-radius:10px; padding:10px 14px; margin-bottom:18px; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+  .tab{ padding:8px 16px; border-radius:9px; border:1px solid var(--gray-300); background:#fff;
+        font-size:.85rem; font-weight:700; color:var(--gray-700); cursor:pointer; }
+  .tab.active{ background:var(--blue); border-color:var(--blue); color:#fff; }
+  .section-title{ display:flex; align-items:center; gap:8px; font-weight:800; font-size:1rem; margin:0 0 4px; }
+  .badge{ width:22px; height:22px; border-radius:50%; background:var(--blue); color:#fff;
+        font-size:.72rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .desc{ color:var(--gray-500); font-size:.78rem; margin:0 0 12px 30px; }
+  .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-left:30px; margin-bottom:8px; }
+  input, select{ border:1px solid var(--gray-300); border-radius:8px; padding:7px 10px; font-size:.83rem; background:#fff; }
+  input[type=checkbox]{ width:16px; height:16px; }
+  .btn{ border:none; border-radius:8px; padding:8px 16px; font-size:.82rem; font-weight:700;
+        cursor:pointer; color:#fff; background:var(--blue); }
+  .btn:hover{ background:var(--blue-dark); }
+  .btn.small{ padding:4px 10px; font-size:.75rem; }
+  .btn.secondary{ background:var(--gray-100); color:var(--gray-700); border:1px solid var(--gray-300); }
+  .btn.danger{ background:#fef2f2; color:var(--red); border:1px solid #fecaca; }
+  /* 담임교사 요청(2026-09-10): 인쇄 버튼이 회색(.secondary)이라 다른 회색 버튼들 사이에서 잘
+     안 보였다. 인쇄만 눈에 띄는 연보라색으로 구분해준다. */
+  .btn.print{ background:var(--violet-light); color:var(--violet-dark); border:1px solid var(--violet-border); }
+  .btn.print:hover{ background:var(--violet-border); }
+  /* 담임교사 요청(2026-09-14): "저장버튼이 동일하게 파란색이면 좋겠고, 자동배정실행 버튼은
+     진한 보라색이면 좋겠어" — 자동배정 실행 버튼만 인쇄 버튼(연보라, .btn.print)과 구분되는
+     진한 보라색으로 따로 스타일을 준다. 저장 버튼들은 이미 기본 .btn(파란색)을 그대로 쓰고
+     있어 손댈 필요가 없었고, 회색이었던 "전체 주차 저장" 버튼만 기본 파란색으로 맞췄다. */
+  .btn.violet{ background:var(--violet-dark); color:#fff; }
+  .btn.violet:hover{ filter:brightness(0.9); }
+  /* 담임교사 요청(2026-09-16): "이전 데이터 불러오기"는 되돌리기라는 특수한 동작이니
+     다른 버튼들과 구분되게 연한 노란색으로 표시해달라는 요청 — .btn.danger(연빨강)와
+     같은 방식으로, --amber를 이용해 연노랑 버전을 만든다. */
+  .btn.warn{ background:#fef9e7; color:var(--amber); border:1px solid #fde68a; }
+  .btn.warn:hover{ background:#fef3c7; }
+  /* 교무부장 요청(2026-10-06): "파란색은 헷갈리니 하늘색 버튼으로" — "금요일 양육 로테이션
+     일괄 적용" 버튼이 기본 .btn(진한 파란색, 저장류 버튼과 동일)과 섞여 보이지 않도록 연한
+     하늘색으로 따로 구분한다. */
+  .btn.sky{ background:var(--sky-light); color:var(--sky); border:1px solid var(--sky-border); }
+  .btn.sky:hover{ background:var(--sky-border); }
+  /* 담임교사 요청(2026-09-10): "저장했다는 알람이 뜨면 좋겠어. 제대로 저장이 되었는지 구분이
+     안 갈 때가 많다"— 화면 중간에 나오는 안내 박스(.info-box)는 스크롤 위치에 따라 안 보일 수
+     있어서, 고정으로 잠깐 떴다 사라지는 토스트 알림을 모든 저장류 동작(주차 저장·분리수거
+     저장·복사 적용·요일 배정 저장·자동배정 실행·되돌리기·명단 업로드)에 공통으로 추가한다.
+     기존 안내 박스(자세한 내용 포함)는 그대로 두고, 이 토스트는 "저장이 됐다"는 사실 자체를
+     스크롤 없이 바로 알아볼 수 있게 하기 위한 보조 장치다.
+     이어서 담임교사 요청(2026-09-10): "알람이 오른쪽 위에 뜨니까 눈에 잘 인식이 안 되는 것
+     같아. 화면 가운데 알람이 뜰 수 있을까? 모든 알람에 반영되면 좋겠어." — 오른쪽 위 고정
+     위치를 화면 정중앙(상하좌우 모두 가운데)으로 옮겼다. showToast()를 쓰는 모든 호출이 이
+     하나의 #toastHost를 공유하므로, 이 위치만 바꾸면 모든 알람에 자동으로 반영된다. */
+  #toastHost{ position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:9999;
+        display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none;
+        max-width:min(90vw,340px); }
+  .toast{ background:var(--green); color:#fff; padding:12px 20px; border-radius:10px; font-size:.9rem;
+        font-weight:700; text-align:center; box-shadow:0 6px 20px rgba(0,0,0,.25); opacity:0; transform:scale(.92);
+        transition:opacity .2s ease, transform .2s ease; }
+  .toast.show{ opacity:1; transform:scale(1); }
+  .toast.warn{ background:var(--amber); }
+  table{ border-collapse:collapse; margin:6px 0 4px 30px; width:calc(100% - 30px); font-size:.78rem; }
+  th, td{ border:1px solid var(--gray-200); padding:6px 8px; text-align:center; vertical-align:middle; }
+  th{ background:var(--gray-50); font-weight:700; color:var(--gray-700); }
+  .date-cell{ background:#fef9c3 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .hidden{ display:none !important; }
+  .pill{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:.68rem; font-weight:700; }
+  .pill-todo{ background:#f3f4f6; color:var(--gray-500); border:1px solid var(--gray-300); margin-left:6px; }
+  .info-box{ margin:8px 0 4px 30px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px;
+        padding:8px 12px; font-size:.75rem; color:#1e40af; }
+  .warn-box{ margin:8px 0 4px 30px; background:#fef2f2; border:1px solid #fecaca; border-radius:10px;
+        padding:8px 12px; font-size:.75rem; color:#991b1b; }
+  .status{ margin-left:30px; font-size:.78rem; color:var(--green); font-weight:700; min-height:1.1em; }
+  .manual-tag{ font-size:.65rem; color:var(--amber); font-weight:700; }
+  .conflict-name{ background:#fee2e2; color:#991b1b; font-weight:700; border-radius:4px; padding:0 4px; }
+  .extra-duty{ background:#ede9fe; color:#6d28d9; font-weight:700; border-radius:4px; padding:0 4px; }
+  /* 반 탭 배정표의 이름 입력 칸(contenteditable). 예전 <input>과 비슷하게 보이도록 테두리·여백을
+     직접 준다 — 이름 하나하나에 색을 넣으려고(.extra-duty-text) <input> 대신 이 방식으로 바꿨다
+     (2026-09-09, PRD 7.5-x). */
+  .cell-edit, .friday-edit{ display:block; width:100%; min-height:1.5em; padding:3px 5px; border:1px solid var(--gray-300);
+        border-radius:6px; background:#fff; font:inherit; outline:none; cursor:text; box-sizing:border-box; }
+  .cell-edit:focus, .friday-edit:focus{ border-color:var(--blue); }
+  /* 보강(원래 요일이 아닌 날 청소하게 된) 학생 이름을 배정표 화면에서 파란 글자로 바로 보여준다
+     (2026-09-09 확정, PRD 7.5-x) — 인쇄에서 쓰는 .extra-duty(배경 있는 🔁 표시)와 달리, 여러
+     이름이 한 칸에 함께 들어있는 화면에서는 배경 없이 글자색만 다르게 해 더 자연스럽게 읽힌다. */
+  .extra-duty-text{ color:var(--blue); font-weight:700; }
+  fieldset{ border:1px solid var(--gray-200); border-radius:10px; margin-left:30px; padding:10px 12px; margin-bottom:10px; }
+  legend{ font-size:.75rem; color:var(--gray-500); padding:0 6px; }
+  @media print{
+    .no-print{ display:none !important; }
+    *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; color-adjust:exact !important; }
+  }
+</style>
+</head>
+<body>
+<div id="toastHost" class="no-print"></div>
+<div class="wrap">
 
-import { initializeApp } from './preview-data.js';
-import { getDatabase, ref, set, get, onValue } from './preview-data.js';
-import { getAuth, signInAnonymously } from './preview-data.js';
+  <div class="card">
+    <h1>🧹 청소 당번표</h1>
+    <p class="subtitle">학교생활지원 시스템과는 별도 페이지 · 교사 전용 · Firebase 실시간 동기화</p>
+    <div class="notice" id="topNotice">불러오는 중...</div>
+  </div>
+
+  <div class="tabs" id="mainTabs"></div>
+
+  <div id="todayView" class="hidden">
+    <div class="card">
+      <p class="section-title">📅 오늘의 청소 — 전체 반 통합 뷰</p>
+      <p class="desc" style="margin-left:0;">반별로 입력한 교실청소·분리수거 배정을 모아서 자동으로 보여줍니다. 손으로 옮겨 적을 필요 없이 항상 최신 상태입니다. 금요일은 이 화면에는 표시하지 않으며, 각 반 탭의 배정표에서 확인·수정할 수 있습니다.</p>
+      <div id="todayTable"></div>
+    </div>
+  </div>
+
+  <div id="commonView" class="hidden">
+
+  <div class="card">
+    <p class="section-title"><span class="badge">Q</span> 쿼터 설정 <span class="pill pill-todo">모든 반 공통</span></p>
+    <p class="desc">쿼터 시작일과 길이를 입력하면 전체 반에 공통으로 달력이 생성됩니다. 쿼터 라벨은 균등배분 누적 구분에 쓰이니 쿼터가 바뀔 때마다 새 라벨로 바꿔주세요 (예: 2026-1Q, 2026-2Q...).</p>
+    <div class="row">
+      <label>라벨 <input type="text" id="qLabel" value="2026-3Q" style="width:110px;"></label>
+      <label>시작일(월요일) <input type="date" id="qStart"></label>
+      <label>쿼터 길이
+        <select id="qWeeks">
+          <option value="8">8주</option><option value="9" selected>9주</option><option value="10">10주</option><option value="custom">직접입력</option>
+        </select>
+      </label>
+      <input type="number" id="qWeeksCustom" placeholder="주차수" style="width:70px; display:none;">
+      <!-- 교무부장 요청(2026-10-06): "달력생성 버튼 오른쪽" — 화면이 좁아 .row가 줄바꿈되면
+           두 버튼이 서로 떨어져 버튼(아래)이 입력칸들과 같은 줄에 남아 보이는 문제가 있었다.
+           두 버튼을 하나의 flex 묶음으로 감싸 줄바꿈이 일어나도 항상 붙어서 함께 다음 줄로
+           넘어가도록 했다(달력 생성의 "오른쪽"이라는 위치 관계 자체는 항상 유지됨). -->
+      <span style="display:inline-flex; gap:8px;">
+        <button class="btn" id="genCalBtn">달력 생성</button>
+        <button class="btn sky" id="bulkFridayBtn" title="모든 반(6학년 포함)의 금요일 문구를 홀수 주차는 '여양육', 짝수 주차는 '남양육', 9주차는 '다같이'로 한 번에 바꿔 저장합니다. 손으로 다르게 입력해둔 금요일 문구도 모두 덮어씁니다.">📅 금요일 로테이션 적용</button>
+      </span>
+    </div>
+    <div id="calPreview"></div>
+  </div>
+
+  <div class="card">
+    <p class="section-title">📎 전교생 명단 일괄 업로드 <span class="pill pill-todo">학기 초 1회, 반 구분 없이 한 파일</span></p>
+    <p class="desc">학년·반·번호·이름 순서의 엑셀 <b>한 개에 전교생을 모두</b> 넣어 올리면, 학년·반 값을 보고 자동으로 6학년/7-1/7-2/8-1/8-2로 나눠 저장합니다 (6학년은 반 구분 없이 전체가 "6학년"으로 들어갑니다). 기존 명단은 반별로 덮어써지되, 이름이 같은 학생의 누적 배정 기록은 유지됩니다. 반별 명단 확인·배정 제외 체크는 각 반 탭에서 합니다.</p>
+    <div class="row">
+      <input type="file" id="rosterFile" accept=".xlsx,.xls">
+    </div>
+    <p class="status" id="rosterStatus"></p>
+  </div>
+
+  <div class="card">
+    <p class="section-title">♻️ 분리수거 입력 <span class="pill pill-todo">지도교사 전용, 전체 반 공통</span></p>
+    <p class="desc">월~목요일별로 분리수거 학생 이름을 쉼표로 구분해 입력하고, 한 주차의 요일을 다 채운 뒤 그 주차 아래의 "○주차 저장" 버튼 하나로 한 번에 저장하세요 (분리수거는 금요일에는 없습니다). 저장하는 즉시 그 학생이 속한 반의 교실청소 배정이 자동으로 조정됩니다. 학기 초(1~2주차)처럼 매주 바뀌는 주차는 각자 따로 입력하고, 이후 반복되는 주차는 각 주차 줄 아래의 "복사 적용"으로 예를 들어 3주차 명단을 5-9주차에 한 번에 채울 수 있습니다.</p>
+    <div id="recyclingTable"></div>
+  </div>
+
+  </div><!-- /commonView -->
+
+  <div id="perClassView" class="hidden">
+
+  <div class="card">
+    <p class="section-title"><span class="badge">1</span> 반별 청소구역 설정</p>
+    <p class="desc">지금 선택된 반의 청소구역과 구역별 인원수입니다. 반마다 다르게 설정하세요.</p>
+    <div id="zoneTable"></div>
+    <div class="row">
+      <input type="text" id="zoneName" placeholder="구역 이름 (예: 도서관)" style="width:160px;">
+      <input type="number" id="zoneSize" placeholder="인원수" style="width:70px;" value="3">
+      <button class="btn secondary" id="addZoneBtn">+ 구역 추가</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-title"><span class="badge">2</span> 갈등 학생 쌍 관리 <span class="pill pill-todo">함께 배정 금지</span></p>
+    <p class="desc">같은 공간에서 함께 청소하면 안 되는 학생을 짝지어 등록합니다. 이름 쌍만 저장하고 사유는 남기지 않습니다.</p>
+    <div class="row">
+      <select id="pairA"></select>
+      <span>↔</span>
+      <select id="pairB"></select>
+      <button class="btn secondary" id="addPairBtn">쌍 등록</button>
+    </div>
+    <div id="pairTable"></div>
+  </div>
+
+  <div class="card">
+    <p class="section-title"><span class="badge">3</span> 교실청소 자동배정</p>
+    <p class="desc">학생마다 이번 쿼터 동안 청소 요일이 고정되고(까먹지 않도록), 그 요일 안에서만 구역을 주차마다 바꿔가며 균등배분합니다. 다음 쿼터에는 요일이 자동으로 하루씩 밀립니다(월→화→수→목→월). 분리수거 당번(그 날짜)·갈등 쌍은 자동 제외되고, 지난 쿼터까지의 누적 횟수가 적은 학생을 우선 배정합니다. 손으로 직접 고친 칸은 다시 실행해도 바뀌지 않고 그대로 유지됩니다(그 칸의 "되돌리기" 버튼을 누르면 다시 자동배정 대상으로 돌아갑니다).</p>
+    <div class="row" style="align-items:center;">
+      <span id="dayPriorityModeRow" style="display:none; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-weight:600; font-size:.9rem;">배정 규칙:</span>
+        <label title="다른 반과 동일한 방식입니다. 이 요일 고정 인원이 구역 총 정원보다 적으면, 다른 요일 학생을 데려와(보강) 정원을 채웁니다.">
+          <input type="radio" name="dayPriorityMode" id="dayPriorityModeOff" value="off"> 기존 규칙적 배정
+        </label>
+        <label title="이 요일 고정 인원수에 맞춰 구역 정원 자체를 줄입니다(정원이 가장 큰 구역부터 1명씩 줄임). 다른 요일에서 인원을 데려오지 않으므로, 특정 요일에 일부러 적은 인원만 배정해도 그 인원만큼만 청소합니다.">
+          <input type="radio" name="dayPriorityMode" id="dayPriorityModeOn" value="on"> 요일 우선 배정
+        </label>
+      </span>
+      <span id="genderSplitModeRow" style="display:none; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-weight:600; font-size:.9rem;">배정 규칙:</span>
+        <label title="다른 요일과 동일한 방식입니다. 성별과 무관하게 누적 횟수가 적은 학생을 우선 배정합니다.">
+          <input type="radio" name="genderSplitMode" id="genderSplitModeOff" value="off"> 기존 규칙적 배정
+        </label>
+        <label title="'교실'과 '그 외 구역'을 통째로 성별로 나눠 배정합니다. 이번 쿼터 기준 성별이 홀수 주차(1,3,5,7,9주차)엔 교실을, 짝수 주차엔 그 외 구역을 맡고 반대 성별은 그 반대입니다(한 쿼터 안에서 5주:4주로 균등). '이번 쿼터 요일 배정도 새로 계산'을 켜고 실행할 때마다 기준 성별이 뒤집혀 다음 쿼터엔 반대로 진행됩니다. 학생 명단에 성별이 입력되어 있어야 합니다.">
+          <input type="radio" name="genderSplitMode" id="genderSplitModeOn" value="on"> 남녀 구분 배정
+        </label>
+      </span>
+      <button class="btn violet" id="autoAssignBtn">자동배정 실행</button>
+      <button class="btn warn" id="undoAutoAssignBtn" title="가장 최근에 '자동배정 실행'을 누르기 직전 상태(배정표·학생별 요일)로 이 반을 되돌립니다. 실수로 자동배정을 눌렀을 때 사용하세요.">↩️ 이전 데이터 불러오기</button>
+      <button class="btn print" onclick="window.__printAssign()">🖨️ 이 반 배정표 인쇄</button>
+    </div>
+    <div class="row">
+      <label title="반 인원이 정원보다 적을 때, 그 부족분(다른 요일 학생이 보강으로 오는 날)을 이 요일에 몰아둡니다. 반마다 사정이 다르면(예: 어느 요일이 일찍 끝나는지) 반별로 다르게 선택할 수 있습니다. '지정 안 함'을 고르면 한 요일에 몰지 않고 4개 요일에 고르게 나눕니다 — 분리수거 당번이 특정 요일에 고정된 학생이 있어 그 요일 보강 후보가 자주 부족해질 때(예: 특정 학생만 계속 11회가 나올 때) 유용합니다.">
+        보강 인원이 몰릴 요일:
+        <select id="shortfallDaySelect">
+          <option value="월">월요일</option>
+          <option value="화">화요일</option>
+          <option value="수">수요일</option>
+          <option value="목">목요일</option>
+          <option value="없음">지정 안 함(고르게 분산)</option>
+        </select>
+      </label>
+      <label title="평소에는 체크하지 마세요 — 이미 정해진 학생별 요일을 그대로 유지한 채 구역만 다시 배정합니다. 체크하면 이번 쿼터의 요일 고정 배정을 처음부터 새로 계산합니다(부족분이 몰릴 요일을 바꾸거나 위 규칙(F3-d)이 처음 적용되는 경우 등, 한 번만 사용).">
+        <input type="checkbox" id="resetWeekday"> 이번 쿼터 요일 배정도 새로 계산 (평소엔 체크 해제 — 학생별 요일이 다시 섞입니다)
+      </label>
+      <button class="btn" title="화면에 보이는 모든 주차의 칸을 한 번에 훑어서, 그중 값이 바뀐 칸만 저장합니다 — 주차마다 따로 '저장' 버튼을 누르지 않아도 됩니다. 손대지 않은 칸은 그대로 두므로(자동배정 대상에서 빠지지 않음), 여러 주차를 한꺼번에 고친 뒤 마지막에 한 번만 눌러도 안전합니다." onclick="window.__saveAllAssignWeeks()">전체 주차 저장</button>
+    </div>
+    <div id="assignNotes"></div>
+    <div id="assignTable"></div>
+  </div>
+
+  <div class="card">
+    <p class="section-title"><span class="badge">4</span> 배정 현황 (균등 체크 · 쿼터간 누적)</p>
+    <p class="desc">분리수거 횟수는 이 표에 포함하지 않습니다. "누적"은 지금 쿼터를 포함한 전체 쿼터 합계입니다.</p>
+    <div id="statsTable"></div>
+  </div>
+
+  <div class="card">
+    <p class="section-title"><span class="badge">5</span> 이 반 학생 명단</p>
+    <p class="desc">체크한 학생은 자동배정 대상에서 빠집니다 (명단 자체는 그대로 남습니다). 명단 자체는 "공통" 탭에서 전교생 엑셀로 한 번에 올립니다. "이번 쿼터 청소 요일"은 이 학생이 이번 쿼터 내내 고정으로 청소하는 요일입니다(자동배정 실행 시 정해지며, 다음 쿼터에는 자동으로 다른 요일로 바뀝니다). 필요하면 "변경"으로 직접 바꿀 수 있습니다.</p>
+    <div class="row">
+      <button class="btn danger small" id="clearRosterBtn">이 반 명단만 초기화</button>
+    </div>
+    <div id="rosterTable"></div>
+  </div>
+
+  </div><!-- /perClassView -->
+
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import { getDatabase, ref, set, get, onValue } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
 
 // 학교생활지원 시스템(index.html)과 같은 Firebase 프로젝트를 그대로 사용합니다.
 // 모든 데이터는 최상위 "cleaningDuty" 노드 밑에서만 읽고 쓰므로, 기존 예약/성경읽기/인원체크
 // 데이터(bookings, classrooms, rosterMonWed 등)에는 전혀 영향을 주지 않습니다.
-const firebaseConfig = {};
+const firebaseConfig = { /* Firebase 설정값은 저장소에 남기지 않음 */ };
 const app = initializeApp(firebaseConfig);
 const dbase = getDatabase(app);
 const auth = getAuth(app);
@@ -35,16 +297,16 @@ let currentView = 'today'; // 'today' | 'common' | classId
 // 같은 비밀번호를 그대로 쓰기로 해서, 별도 비밀번호를 새로 관리할 필요가 없다 — 최상위
 // "adminPassword" 노드를 그대로 읽기만 하고(이 파일에서는 절대 바꾸지 않음), 로그인 성공
 // 여부는 이 브라우저 탭에서만 sessionStorage로 기억한다(탭을 닫으면 다시 로그인 필요).
-let adminPassword = 'design-test-admin';
+let adminPassword = '1234';
 let isAdminMode = false;
-try { isAdminMode = sessionStorage.getItem('hannah:cleaningDutyAdmin') === '1'; } catch(e) {}
+try { isAdminMode = sessionStorage.getItem('cleaningDutyAdmin') === '1'; } catch(e) {}
 // index.html(예약시스템) 관리자 로그인과 연동: 메인 화면에서 로그인한 지 12시간이 안 됐으면
 // (localStorage는 탭이 달라도 공유된다) 여기서도 비밀번호를 다시 묻지 않고 바로 관리자 모드로
 // 들어간다. 학생·학부모 화면에는 "관리자 모드" 탭 자체가 아예 보이지 않아야 하므로, 이 페이지에
 // 직접 들어와서 로그인해야 하는 경우(예: 다른 기기)를 위한 보조 수단으로만 주소 끝에 "?admin"을
 // 붙이면 로그인 탭이 나타나게 해둔다 — 평소 학생들이 보는 주소에는 붙지 않는다.
 try {
-  const unlockedAt = parseInt(localStorage.getItem('hannah:schoolAdminUnlockedAt') || '0', 10);
+  const unlockedAt = parseInt(localStorage.getItem('schoolAdminUnlockedAt') || '0', 10);
   if (unlockedAt && (Date.now() - unlockedAt) < 12 * 60 * 60 * 1000) isAdminMode = true;
 } catch(e) {}
 let cdShowLoginTab = false;
@@ -131,7 +393,7 @@ window.__requestAdminLogin = () => {
   if (pw === null) return; // 취소
   if (pw === adminPassword){
     isAdminMode = true;
-    try { sessionStorage.setItem('hannah:cleaningDutyAdmin', '1'); } catch(e) {}
+    try { sessionStorage.setItem('cleaningDutyAdmin', '1'); } catch(e) {}
     showToast('✅ 관리자 모드로 전환했습니다');
     renderAll();
   } else {
@@ -140,10 +402,10 @@ window.__requestAdminLogin = () => {
 };
 window.__adminLogout = () => {
   isAdminMode = false;
-  try { sessionStorage.removeItem('hannah:cleaningDutyAdmin'); } catch(e) {}
+  try { sessionStorage.removeItem('cleaningDutyAdmin'); } catch(e) {}
   // index.html 쪽 자동 로그인 표시도 함께 지운다 — 안 그러면 새로고침했을 때 다시 관리자
   // 모드로 돌아가버린다(로그아웃이 안 먹힌 것처럼 보임).
-  try { localStorage.removeItem('hannah:schoolAdminUnlockedAt'); } catch(e) {}
+  try { localStorage.removeItem('schoolAdminUnlockedAt'); } catch(e) {}
   currentView = 'today';
   showToast('로그아웃 되었습니다');
   renderAll();
@@ -291,11 +553,11 @@ function renderCalPreview(){
 function renderZones(){
   const list = zones[currentClassId] || [];
   const el = document.getElementById('zoneTable');
-  if (!list.length){ el.innerHTML = '<p class="desc" data-original-style="8">아직 등록된 구역이 없습니다.</p>'; return; }
+  if (!list.length){ el.innerHTML = '<p class="desc" style="margin-left:0;">아직 등록된 구역이 없습니다.</p>'; return; }
   let html = '<table><tr><th>구역 이름</th><th>인원수</th><th></th></tr>';
   list.forEach((z, idx) => {
     html += `<tr><td>${z.name}</td><td>${z.groupSize}명</td>
-      <td><button class="btn danger small" data-action-click="${encodeAction("__delZone",[idx])}">삭제</button></td></tr>`;
+      <td><button class="btn danger small" onclick="window.__delZone(${idx})">삭제</button></td></tr>`;
   });
   html += '</table>';
   el.innerHTML = html;
@@ -339,37 +601,37 @@ function renderRoster(){
   const wdMap = weekdayAssignment[cid] || {};
   const el = document.getElementById('rosterTable');
   const nextNumber = list.reduce((max, s) => Math.max(max, parseInt(s.number, 10) || 0), 0) + 1;
-  let html = `<div class="no-print" data-original-style="9">
-    <strong data-original-style="10">학생 추가 (편입 등)</strong><br>
-    <input type="text" id="addStuNumber" placeholder="번호" value="${nextNumber}" data-original-style="11">
-    <input type="text" id="addStuName" placeholder="이름 (필수)" data-original-style="12">
+  let html = `<div class="no-print" style="margin:0 0 10px 0; padding:8px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+    <strong style="font-size:.85rem;">학생 추가 (편입 등)</strong><br>
+    <input type="text" id="addStuNumber" placeholder="번호" value="${nextNumber}" style="width:60px;">
+    <input type="text" id="addStuName" placeholder="이름 (필수)" style="width:120px;">
     <select id="addStuGender"><option value="">성별 미설정</option><option value="남">남</option><option value="여">여</option></select>
-    <button class="btn small" data-action-click="${encodeAction("__addStudent",[])}">추가</button>
+    <button class="btn small" onclick="window.__addStudent()">추가</button>
   </div>`;
   if (!list.length){
-    html += '<p class="desc" data-original-style="8">업로드된 명단이 없습니다. 전체 명단은 위 "공통" 탭에서 엑셀로 올리거나, 위에서 한 명씩 추가할 수 있습니다.</p>';
+    html += '<p class="desc" style="margin-left:0;">업로드된 명단이 없습니다. 전체 명단은 위 "공통" 탭에서 엑셀로 올리거나, 위에서 한 명씩 추가할 수 있습니다.</p>';
     el.innerHTML = html;
     return;
   }
-  html += `<div class="no-print" data-original-style="13">
-    <button class="btn small" data-action-click="${encodeAction("__saveAllWeekday",[])}">요일 배정 전체 저장</button>
-    <span class="desc" data-original-style="14">성별·요일 드롭다운은 바꾸는 즉시 그 학생만 바로 저장돼요. "전체 저장"은 화면에 보이는 요일 값 전체를 한 번 더 확실히 저장합니다.</span>
+  html += `<div class="no-print" style="margin:0 0 8px 0;">
+    <button class="btn small" onclick="window.__saveAllWeekday()">요일 배정 전체 저장</button>
+    <span class="desc" style="margin-left:8px;">성별·요일 드롭다운은 바꾸는 즉시 그 학생만 바로 저장돼요. "전체 저장"은 화면에 보이는 요일 값 전체를 한 번 더 확실히 저장합니다.</span>
   </div>`;
   html += '<table><tr><th>번호</th><th>이름</th><th>성별</th><th>배정 제외</th><th>이번 쿼터 청소 요일</th><th>삭제</th></tr>';
   list.forEach((s, idx) => {
     const rec = wdMap[s.name];
     const curDay = (rec && rec.quarterLabel === quarter.label) ? rec.day : '';
-    const genderCell = `<select id="gender_${idx}" class="no-print" data-action-change="${encodeAction("__setGenderSelect",[s.name, '__control_value__'])}">` +
+    const genderCell = `<select id="gender_${idx}" class="no-print" onchange="window.__setGenderSelect('${s.name.replace(/'/g,"\\'")}', this.value)">` +
         GENDER_SELECT_OPTIONS.map(o => `<option value="${o.v}" ${o.v===(s.gender||'')?'selected':''}>${o.label}</option>`).join('') +
       `</select>`;
-    const weekdayCell = `<select id="wdSel_${idx}" class="no-print" data-action-change="${encodeAction("__setWeekdaySelect",[s.name, '__control_value__'])}">` +
+    const weekdayCell = `<select id="wdSel_${idx}" class="no-print" onchange="window.__setWeekdaySelect('${s.name.replace(/'/g,"\\'")}', this.value)">` +
         WEEKDAY_SELECT_OPTIONS.map(d => `<option value="${d}" ${d===curDay?'selected':''}>${d ? d+'요일' : '미배정(자동)'}</option>`).join('') +
       `</select>`;
     html += `<tr><td>${s.number||''}</td><td>${s.name}</td>
       <td>${genderCell}</td>
-      <td><input type="checkbox" ${s.excluded?'checked':''} data-action-change="${encodeAction("__toggleExclude",[idx, '__control_checked__'])}"></td>
+      <td><input type="checkbox" ${s.excluded?'checked':''} onchange="window.__toggleExclude(${idx}, this.checked)"></td>
       <td>${weekdayCell}</td>
-      <td><button class="btn secondary small no-print" data-action-click="${encodeAction("__deleteStudent",[idx])}">삭제</button></td></tr>`;
+      <td><button class="btn secondary small no-print" onclick="window.__deleteStudent(${idx})">삭제</button></td></tr>`;
   });
   html += '</table>';
   el.innerHTML = html;
@@ -489,7 +751,28 @@ function resolveClassId(gradeRaw, clsRaw){
 
 // 여러 CDN을 순서대로 시도한다 — 학교 네트워크에 따라 특정 CDN만 막혀 있는 경우가 있어,
 // 하나가 안 되면 다음 것으로 자동 재시도한다.
-async function ensureXLSX(){ window.XLSX ??= await import('xlsx'); }
+const XLSX_CDN_URLS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+];
+function loadScript(src){
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error(`스크립트 로드 실패: ${src}`));
+    document.head.appendChild(s);
+  });
+}
+async function ensureXLSX(){
+  if (window.XLSX) return;
+  let lastErr = null;
+  for (const url of XLSX_CDN_URLS){
+    try{ await loadScript(url); if (window.XLSX) return; }
+    catch(e){ lastErr = e; }
+  }
+  throw new Error('엑셀 처리 라이브러리를 불러오지 못했습니다 (네트워크/방화벽 문제일 수 있음)' + (lastErr ? `: ${lastErr.message}` : ''));
+}
 
 document.getElementById('rosterFile').addEventListener('change', async (e) => {
   const file = e.target.files[0];
@@ -613,10 +896,10 @@ function renderPairSelects(){
 function renderPairs(){
   const list = conflictPairs[currentClassId] || [];
   const el = document.getElementById('pairTable');
-  if (!list.length){ el.innerHTML = '<p class="desc" data-original-style="8">등록된 쌍이 없습니다.</p>'; return; }
+  if (!list.length){ el.innerHTML = '<p class="desc" style="margin-left:0;">등록된 쌍이 없습니다.</p>'; return; }
   let html = '<table><tr><th>등록된 쌍</th><th></th></tr>';
   list.forEach((p, idx) => {
-    html += `<tr><td>${p.a} ↔ ${p.b}</td><td><button class="btn danger small" data-action-click="${encodeAction("__delPair",[idx])}">해제</button></td></tr>`;
+    html += `<tr><td>${p.a} ↔ ${p.b}</td><td><button class="btn danger small" onclick="window.__delPair(${idx})">해제</button></td></tr>`;
   });
   html += '</table>';
   el.innerHTML = html;
@@ -761,12 +1044,19 @@ function computeDayTargets(cid, rosterLength){
       return target;
     }
     const fullDays = ASSIGN_DAYS.filter(d => d !== shortDay);
-    // 부족분 몰아줄 요일이 완전히 0명이 되지 않도록 최소 1명은 항상 남겨둔다 — 0명이 되면
+    // 부족분 몰아줄 요일이 완전히 0명이 되지 않도록 최소 인원은 항상 남겨둔다 — 0명이 되면
     // 그 요일은 매주 100% 다른 요일 학생을 빌려와야 해서 보강 부담이 지나치게 커진다. 반
     // 인원이 정원의 세 배 안팎으로 작은 반(예: 6학년)에서는 이 요일이 그냥 0으로 계산되는
     // 경우가 흔했다(F3-d 보완, 2026-09-07). 반 인원이 넉넉한 반(예: 24명/정원6명)은 이
     // 최소값이 실제로는 전혀 영향을 주지 않고 기존과 동일하게 동작한다.
-    const minShort = 1;
+    // 담임교사 보고(7-1, 2026-12-07): 최소값이 1이었을 때, 이 요일의 "그 날 전체 인원"이
+    // 정확히 1명으로 계산되는 반이 있었다 — 이러면 그 1명이 남학생이든 여학생이든 무조건
+    // 그 성별이 "정확히 1명"이 될 수밖에 없어, fixLoneGenderDays(F3-s, "하루 성별 1명 방지")가
+    // 아무리 애써도 원천적으로 지킬 수 없는 요일이 생겼다(인원 자체가 1명이면 그 1명의 성별은
+    // 항상 "혼자"일 수밖에 없으므로). 최소값을 2로 올려, 이 요일도 최소한 "성별 규칙을 지킬
+    // 여지가 있는" 인원(2명)은 되도록 했다 — 보강 부담은 아주 약간(최대 1명) 늘어나지만, F3-s
+    // 규칙과 구조적으로 충돌하지 않게 된다.
+    const minShort = 2;
     const available = Math.max(0, rosterLength - minShort);
     const packed = Math.min(available, capacity * fullDays.length);
     const base = Math.floor(packed / fullDays.length);
@@ -814,6 +1104,13 @@ function getRecyclingDays(name){
 // 한 번에 둘 다 해결하고, 없으면 이미 이 성별이 2명 이상인 요일과 맞바꾼다. 반 전체에 이 성별이
 // 너무 적어(예: 1명뿐) 도저히 2명을 채울 요일이 없으면 더 손대지 않고 그대로 둔다. 성별이
 // 입력되지 않은 학생은 어느 쪽으로도 세지 않아 건드리지 않는다.
+// 담임교사 보고(7-1, 2026-12-07): 위 방식(첫 번째로 찾은 "1명뿐인 요일"과 첫 번째로 찾은
+// 맞바꿀 상대를 무조건 사용)은 가끔 "한쪽을 고치면서 다른 쪽에 새로운 1명뿐인 요일을 만드는"
+// 부작용이 있었다 — 맞바꾸는 두 사람이 서로 다른 요일로 옮겨가면, 그 두 요일 모두 "이 성별"과
+// "반대 성별" 인원이 동시에 바뀌기 때문에, 상대 요일(target)의 반대 성별 인원이 하필 정확히
+// 2명이었다면 그 중 1명이 빠져나가면서 target도 똑같이 "반대 성별 1명뿐"이 되어버렸다. 이제
+// 맞바꾸기 전에 네 값(두 요일의 이 성별·반대 성별 인원수) 전부가 바뀐 뒤에도 "정확히 1명"이
+// 되지 않는 조합인지 미리 확인하고, 그런 안전한 조합을 찾을 때까지 다음 후보를 계속 시도한다.
 function fixLoneGenderDays(current, roster, genderOfMap){
   let guard = 0;
   while (guard < 200){
@@ -832,28 +1129,47 @@ function fixLoneGenderDays(current, roster, genderOfMap){
       });
       const loneDays = ASSIGN_DAYS.filter(d => dayMembers[d].g.length === 1);
       if (!loneDays.length) continue;
-      const source = loneDays[0];
-      const sourcePerson = dayMembers[source].g[0];
-      // 담임교사 신고(7-1, 2026-09-22): 수요일에 여학생이 1명만 남는 상황이 자동배정을 다시
-      // 돌려도 계속 고쳐지지 않았다 — 원인은 아래에서 "상대 요일"을 고를 때 그 요일에 실제로
-      // 맞바꿀 상대(notG)가 있는지 확인하지 않고, 조건(이 성별이 2명 이상)에 맞는 첫 번째
-      // 요일을 무조건 썼기 때문이다. 예를 들어 이 성별이 가장 많은 요일이 하필 반대 성별이
-      // 0명인 요일이면, 맞바꿀 사람 자체가 없어(candidates가 비어) 바로 아래 "target에 맞바꿀
-      // 상대가 없는 경우"로 조용히 건너뛰고 끝나버렸다 — 다른 요일에는 맞바꿀 상대가 있었을
-      // 수도 있는데 시도조차 하지 않은 것이다. 이제 "그 요일에 실제로 맞바꿀 상대가 있는지"도
-      // 함께 확인해서, 없으면 포기하지 않고 다음 후보 요일을 계속 찾도록 고쳤다.
-      let target = loneDays.find(d => d !== source && dayMembers[d].notG.length > 0);
-      if (!target) target = ASSIGN_DAYS.find(d => d !== source && dayMembers[d].g.length >= 2 && dayMembers[d].notG.length > 0);
-      if (!target) continue; // 반 전체에 맞바꿀 상대가 없어 더 고칠 수 없는 경우 — 그대로 둠
-      const candidates = dayMembers[target].notG;
-      // 분리수거 요일과 겹치지 않는 상대를 가능하면 우선 고른다.
-      const preferred = candidates.find(n => !getRecyclingDays(n).has(source)) || candidates[0];
-      current[sourcePerson] = { day: target, quarterLabel: quarter.label };
-      current[preferred] = { day: source, quarterLabel: quarter.label };
-      fixedSomething = true;
-      break; // 한 번에 하나씩만 고치고 처음부터 다시 확인한다(안전하게 수렴시키기 위함)
+
+      // source(이 성별이 1명뿐인 요일)와 target을 맞바꿨을 때, 두 요일 모두 이 성별·반대
+      // 성별 인원수가 "정확히 1명"이 되지 않는지 미리 확인한다(2026-12-07 보완).
+      function isSafeAfter(source, target){
+        const sG = dayMembers[source].g.length - 1;
+        const sNotG = dayMembers[source].notG.length + 1;
+        const tG = dayMembers[target].g.length + 1;
+        const tNotG = dayMembers[target].notG.length - 1;
+        return sG !== 1 && sNotG !== 1 && tG !== 1 && tNotG !== 1;
+      }
+
+      let applied = false;
+      for (const source of loneDays){
+        if (!dayMembers[source].g.length) continue;
+        // 담임교사 신고(7-1, 2026-09-22): 수요일에 여학생이 1명만 남는 상황이 자동배정을 다시
+        // 돌려도 계속 고쳐지지 않았다 — 원인은 "상대 요일"을 고를 때 그 요일에 실제로 맞바꿀
+        // 상대(notG)가 있는지 확인하지 않고, 조건(이 성별이 2명 이상)에 맞는 첫 번째 요일을
+        // 무조건 썼기 때문이다. "그 요일에 실제로 맞바꿀 상대가 있는지"도 함께 확인해서, 없으면
+        // 포기하지 않고 다음 후보 요일을 계속 찾는다 — 짝이 될 다른 "1명뿐인 요일"을 먼저
+        // 시도하고, 없으면 이미 이 성별이 2명 이상인 요일과 맞바꾼다.
+        const targetCandidates = [
+          ...loneDays.filter(d => d !== source && dayMembers[d].notG.length > 0),
+          ...ASSIGN_DAYS.filter(d => d !== source && !loneDays.includes(d) && dayMembers[d].g.length >= 2 && dayMembers[d].notG.length > 0),
+        ];
+        const target = targetCandidates.find(d => isSafeAfter(source, d));
+        if (!target) continue; // 이 요일은 안전하게 맞바꿀 상대가 없는 경우 — 다음 "1명뿐인 요일"을 시도
+        const sourcePerson = dayMembers[source].g[0];
+        const candidates = dayMembers[target].notG;
+        // 분리수거 요일과 겹치지 않는 상대를 가능하면 우선 고른다.
+        const preferred = candidates.find(n => !getRecyclingDays(n).has(source)) || candidates[0];
+        current[sourcePerson] = { day: target, quarterLabel: quarter.label };
+        current[preferred] = { day: source, quarterLabel: quarter.label };
+        fixedSomething = true;
+        applied = true;
+        break;
+      }
+      if (applied) break; // 한 번에 하나씩만 고치고 처음부터 다시 확인한다(안전하게 수렴시키기 위함)
     }
-    if (!fixedSomething) break;
+    if (!fixedSomething) break; // 반 전체에 이 성별이 너무 적어(예: 1명뿐) 안전하게 고칠 조합이
+    // 끝내 없으면 더 손대지 않고 그대로 둔다. 성별이 입력되지 않은 학생은 어느 쪽으로도 세지
+    // 않아 건드리지 않는다.
   }
 }
 // 담임교사 요청(2026-09-15): "최단비와 최건호는 함께 배정되면 안 되는데 함께 배정되고 있다"는
@@ -1720,17 +2036,43 @@ function selectShortfallGuests(dateRecycling, homeNames, dayGroupSize, fullRoste
 // 격차가 없거나 아주 작으면 아무 것도 하지 않으므로, 이미 균형 잡힌 반은 지금과 똑같이
 // 동작한다 — 시뮬레이션으로 확인한 결과 매주 무의미하게 자리를 흔드는 일 없이, 격차가 벌어질
 // 때만 필요한 만큼 조용히 바로잡아 학기 안에 격차가 사실상 사라졌다.
-function selectReverseSwap(dayGroup, shortDayHome, dateRecycling, usedAsReverseThisWeek, running){
+// 담임교사 보고(7-1, 2026-12-07): "청소 시 여학생은 2명 이상 배정이 되도록 규칙을 만들었는데,
+// 그게 반영되지 않은 상황을 확인했어." — 요일 고정 배정 단계(fixLoneGenderDays, F3-s)는 이미
+// "그 요일 전체 인원 중 특정 성별이 0명이거나 2명 이상"만 되도록 보장하고 있었는데도, 이
+// 자리 바꾸기(F3-h)가 그 주의 "총 배정 횟수"만 보고 성별과 전혀 무관하게 한 명을 빼고 다른
+// 한 명을 채워 넣다 보니, 하필 정확히 2명뿐이던 소수 성별 학생이 빠지고 반대 성별 학생이
+// 들어오면 그 주 1회만 1명으로 줄어드는 경우가 있었다 — fixLoneGenderDays는 "쿼터 내내 고정된
+// 요일 배정"만 보정하므로, 매주 새로 계산되는 이 자리 바꾸기까지는 그 보정이 미치지 못했던
+// 것이다. 성별이 같은 사람끼리 바뀌면 그 요일의 성별 구성 자체가 전혀 바뀌지 않아 항상
+// 안전하다는 점을 이용해, 기존과 같은 우선순위(총 배정 횟수가 가장 많이 차이 나는 조합부터)로
+// 후보를 훑되, 그중 "그 요일 성별 구성을 정확히 1명으로 만들지 않는" 조합을 찾을 때까지
+// 계속 다음 후보를 시도하도록 고쳤다. 안전한 조합이 끝내 하나도 없으면(아주 드문 경우),
+// 공평성보다 성별 규칙을 우선해 이번 주는 아무 것도 바꾸지 않는다(기존 F3-s 원칙과 동일).
+function selectReverseSwap(dayGroup, shortDayHome, dateRecycling, usedAsReverseThisWeek, running, genderOf){
   const GAP_THRESHOLD = 1;
   const fillCandidates = shortDayHome.filter(s => !dateRecycling.includes(s.name) && !usedAsReverseThisWeek.has(s.name));
   if (!fillCandidates.length) return null;
-  let fillIn = null;
-  fillCandidates.forEach(c => { if (!fillIn || running[c.name].total < running[fillIn.name].total) fillIn = c; });
-  let sitOut = null;
-  dayGroup.forEach(c => { if (!sitOut || running[c.name].total > running[sitOut.name].total) sitOut = c; });
-  if (!fillIn || !sitOut) return null;
-  if (running[sitOut.name].total - running[fillIn.name].total < GAP_THRESHOLD) return null;
-  return { fillIn, sitOut };
+
+  function wouldBeSafe(sitOutName, fillInName){
+    if (!genderOf) return true; // 성별 정보가 없으면(호출부가 안 넘겨줄 때) 기존과 동일하게 동작
+    const gOut = genderOf[sitOutName], gIn = genderOf[fillInName];
+    if (!gOut || !gIn || gOut === gIn) return true; // 같은 성별끼리 바뀌면 구성 자체가 안 변해 항상 안전
+    const tally = { '여':0, '남':0 };
+    dayGroup.forEach(s => { const g = genderOf[s.name]; if (g) tally[g]++; });
+    tally[gOut]--; tally[gIn]++;
+    return tally[gOut] !== 1 && tally[gIn] !== 1;
+  }
+
+  const fillSorted = [...fillCandidates].sort((a,b) => running[a.name].total - running[b.name].total);
+  const sitSorted = [...dayGroup].sort((a,b) => running[b.name].total - running[a.name].total);
+  for (const fillIn of fillSorted){
+    for (const sitOut of sitSorted){
+      if (running[sitOut.name].total - running[fillIn.name].total < GAP_THRESHOLD) continue;
+      if (!wouldBeSafe(sitOut.name, fillIn.name)) continue;
+      return { fillIn, sitOut };
+    }
+  }
+  return null;
 }
 
 // 반별로 "보강 인원이 몰릴 요일"을 고를 수 있게 한다(F3-d). 현재 선택된 반이 바뀔 때마다
@@ -1953,7 +2295,7 @@ document.getElementById('autoAssignBtn').addEventListener('click', async () => {
         // 성별을 고르게 섞어주는 것이 가장 확실한 해결책이다.
         let reverseFillNames = new Set();
         if (!dayPriorityActive && !genderSplitActive && day !== shortDay && shortDayTrulyShort){
-          const swap = selectReverseSwap(dayGroup, shortDayHomeAll, dateRecycling, usedAsReverseThisWeek, running);
+          const swap = selectReverseSwap(dayGroup, shortDayHomeAll, dateRecycling, usedAsReverseThisWeek, running, genderOf);
           if (swap){
             dayGroup = dayGroup.filter(s => s.name !== swap.sitOut.name).concat([swap.fillIn]);
             reverseFillNames.add(swap.fillIn.name);
@@ -2144,7 +2486,7 @@ document.getElementById('autoAssignBtn').addEventListener('click', async () => {
     (reverseSwapCount ? ` 요일별 배정 형평을 맞추기 위해 자리를 바꾼 경우가 ${reverseSwapCount}건 있습니다 — 표에서 파란 글자로 표시됩니다.` : '') +
     `</div>` +
     (genderSplitNotes.length
-      ? `<div class="info-box" data-original-style="15">⚠️ "남녀 구분 배정" 규칙을 이번 주차들에서 완전히 지키지 못한 구역이 ${genderSplitNotes.length}건 있습니다(그 요일 조에 필요한 성별 학생이 부족했던 경우) — 아래에서 직접 확인해주세요.<br><br>` +
+      ? `<div class="info-box" style="margin-top:8px; border-left:4px solid #e69500;">⚠️ "남녀 구분 배정" 규칙을 이번 주차들에서 완전히 지키지 못한 구역이 ${genderSplitNotes.length}건 있습니다(그 요일 조에 필요한 성별 학생이 부족했던 경우) — 아래에서 직접 확인해주세요.<br><br>` +
         genderSplitNotes.map(n => `· ${escHtml(n)}`).join('<br>') +
         `</div>`
       : '');
@@ -2255,8 +2597,8 @@ function renderAssignTable(){
     ASSIGN_DAYS.map(d=>`<th>${d}</th>`).join('') + '<th>금</th></tr>';
   quarter.weeks.forEach(w => {
     const fLabel = (fridayLabel[cid] && fridayLabel[cid][w.weekNo]) || '다같이';
-    html += `<tr><td rowspan="${rowspan}" data-original-style="16">${w.weekNo}주차<br>
-        <button class="btn small no-print" data-original-style="17" data-action-click="${encodeAction("__saveAssignWeek",[w.weekNo])}">저장</button></td><td>날짜</td>` +
+    html += `<tr><td rowspan="${rowspan}" style="vertical-align:top; padding-top:10px;">${w.weekNo}주차<br>
+        <button class="btn small no-print" style="margin-top:6px;" onclick="window.__saveAssignWeek(${w.weekNo})">저장</button></td><td>날짜</td>` +
       ASSIGN_DAYS.map(d=>`<td class="date-cell">${w.dates[d]}(${d})</td>`).join('') +
       // 담임교사 요청(2026-09-10): "금요일도 다른 요일과 마찬가지였으면" — prompt 창으로 한
       // 줄씩 고치던 "수정" 버튼을 없애고, 다른 요일 칸처럼 칸을 직접 클릭해 고치는
@@ -2268,7 +2610,7 @@ function renderAssignTable(){
       `<td rowspan="${rowspan}">
         <div contenteditable="true" id="friday_${w.weekNo}" class="no-print friday-edit">${escHtml(fLabel)}</div></td></tr>`;
     zoneList.forEach((zone, zi) => {
-      html += `<tr><td>${zone.name}<br><span data-original-style="18">정원 ${zone.groupSize}명</span></td>`;
+      html += `<tr><td>${zone.name}<br><span style="color:#888; font-size:.78rem;">정원 ${zone.groupSize}명</span></td>`;
       ASSIGN_DAYS.forEach(day => {
         const cell = data[w.weekNo] && data[w.weekNo][day] && data[w.weekNo][day][zone.name];
         const dateRecycling = (recyclingAssignment[w.weekNo] && recyclingAssignment[w.weekNo][day]) || [];
@@ -2301,7 +2643,7 @@ function renderAssignTable(){
         // 이름을 바로 지우지는 않고, 그 칸의 "손 수정" 잠금만 풀어서 다음에 "자동배정 실행"을
         // 누를 때 알고리즘이 이 칸을 다시 계산해 채우도록 한다 (2026-09-09 확정, PRD 7.5-t).
         const resetBtn = cell && cell.manuallyEdited
-          ? ` <button class="btn secondary small no-print" data-original-style="19" data-action-click="${encodeAction("__resetCell",[w.weekNo,day,zone.name])}" title="손 수정을 해제하고 자동배정 대상으로 되돌립니다">되돌리기</button>`
+          ? ` <button class="btn secondary small no-print" style="padding:1px 6px; font-size:.72rem;" onclick="window.__resetCell(${w.weekNo},'${day}','${zone.name.replace(/'/g,"\\'")}')" title="손 수정을 해제하고 자동배정 대상으로 되돌립니다">되돌리기</button>`
           : '';
         html += `<td>${conflictHint}${resetBtn}
           <div contenteditable="true" id="cls_${w.weekNo}_${day}_${zi}" class="no-print cell-edit"${extraAttr}>${cellHtml}</div></td>`;
@@ -2369,24 +2711,36 @@ window.__printAssign = () => {
     inputClone.replaceWith(span);
   });
   clone.querySelectorAll('.no-print').forEach(elx => elx.remove());
-  const w = window.open('./cleaning-print.html', '_blank');
+  const w = window.open('', '_blank');
   if (!w){ alert('팝업이 차단되었습니다. 브라우저에서 팝업 허용 후 다시 시도해주세요.'); return; }
-  const closeListener = () => window.removeEventListener('message', onPrintReady);
-  const timer = setTimeout(closeListener, 15000);
-  function onPrintReady(event) {
-    if (event.origin !== location.origin || event.source !== w || event.data !== 'hannah:cleaning-print-ready') return;
-    clearTimeout(timer);
-    closeListener();
-    const doc = w.document;
-    doc.title = cid + ' 청소 당번표 인쇄';
-    doc.querySelector('h2').textContent = cid + ' 교실청소 당번표';
-    doc.getElementById('print-quarter').textContent = quarter.label + ' · 총 ' + quarter.weeks.length + '주차';
-    doc.getElementById('print-extra').hidden = !hasAnyExtra;
-    doc.getElementById('print-table').append(doc.importNode(clone,true));
-    w.focus();
-    w.print();
-  }
-  window.addEventListener('message', onPrintReady);
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8">
+    <title>${cid} 청소 당번표 인쇄</title>
+    <style>
+      /* 브라우저가 인쇄 시 잉크 절약을 위해 배경색을 자동으로 빼버리는 경우가 있어,
+         모든 요소에 강제로 화면과 동일한 색을 인쇄하도록 지정한다(F7-b, 2026-09-07). */
+      *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; color-adjust:exact !important; }
+      body{ font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; padding:24px; }
+      h2{ margin:0 0 4px; font-size:1.2rem; }
+      p{ margin:0 0 16px; color:#555; font-size:.85rem; }
+      table{ border-collapse:collapse; width:100%; font-size:.85rem; }
+      th, td{ border:1px solid #999; padding:6px 8px; text-align:center; vertical-align:middle; }
+      th{ background:#f3f4f6; }
+      .date-cell{ background:#fef9c3 !important; }
+      .manual-tag{ font-size:.8rem; color:#d97706; font-weight:700; }
+      .conflict-name{ background:#fee2e2; color:#991b1b; font-weight:700; border-radius:4px; padding:0 4px; }
+      .extra-duty{ background:#ede9fe; color:#6d28d9; font-weight:700; border-radius:4px; padding:0 4px; }
+      @media print{
+        *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; color-adjust:exact !important; }
+      }
+    </style></head><body>
+    <h2>${cid} 교실청소 당번표</h2>
+    <p>${quarter.label} · 총 ${quarter.weeks.length}주차</p>
+    ${hasAnyExtra ? `<p><span class="extra-duty">🔁이름</span> 표시는 원래 배정된 요일이 아닌 이 날 보강으로 청소하게 된 학생입니다.</p>` : ''}
+    ${clone.outerHTML}
+    </body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 300);
 };
 // 그 주차의 월~목 × 구역 입력칸을 한 번에 저장한다. 실제로 값이 바뀐 칸만 manuallyEdited로
 // 표시하고, 손대지 않은 칸은 기존 상태(자동배정 결과 또는 이전의 손 수정 상태)를 그대로 둔다
@@ -2568,15 +2922,15 @@ function renderRecyclingTable(){
       const names = (recyclingAssignment[w.weekNo] && recyclingAssignment[w.weekNo][day]) || [];
       html += `<tr>${i===0?`<td rowspan="${rowspan}">${w.weekNo}주차</td>`:''}
         <td>${day} (${w.dates[day]})</td>
-        <td><input type="text" id="rec_${w.weekNo}_${day}" value="${names.join(', ')}" data-original-style="20"></td></tr>`;
+        <td><input type="text" id="rec_${w.weekNo}_${day}" value="${names.join(', ')}" style="width:100%;"></td></tr>`;
     });
-    html += `<tr><td colspan="2" data-original-style="21">
-      <button class="btn small" data-action-click="${encodeAction("__saveRecyclingWeek",[w.weekNo])}">${w.weekNo}주차 저장</button>
+    html += `<tr><td colspan="2" style="text-align:right;">
+      <button class="btn small" onclick="window.__saveRecyclingWeek(${w.weekNo})">${w.weekNo}주차 저장</button>
     </td></tr>`;
-    html += `<tr><td colspan="2" data-original-style="22">
+    html += `<tr><td colspan="2" style="text-align:left; background:${'#fafafa'};">
       📋 ${w.weekNo}주차 명단을 다른 주차에도 그대로 복사:
-      <input type="text" id="copyTarget_${w.weekNo}" placeholder="예: 2-9 또는 3,4,5,6" data-original-style="23">
-      <button class="btn secondary small" data-action-click="${encodeAction("__copyWeek",[w.weekNo])}">복사 적용</button>
+      <input type="text" id="copyTarget_${w.weekNo}" placeholder="예: 2-9 또는 3,4,5,6" style="width:170px;">
+      <button class="btn secondary small" onclick="window.__copyWeek(${w.weekNo})">복사 적용</button>
     </td></tr>`;
   });
   html += '</table>';
@@ -2856,11 +3210,11 @@ function zoneGroupedText(cid, weekNo, day){
 // 더 이상 표시하지 않는다.
 function renderTodayView(){
   const el = document.getElementById('todayTable');
-  if (!quarter.weeks.length){ el.innerHTML = '<p class="desc" data-original-style="8">먼저 위에서 쿼터 달력을 생성해주세요.</p>'; return; }
+  if (!quarter.weeks.length){ el.innerHTML = '<p class="desc" style="margin-left:0;">먼저 위에서 쿼터 달력을 생성해주세요.</p>'; return; }
   let html = '';
   quarter.weeks.forEach(w => {
-    html += `<h3 data-original-style="24">${w.weekNo}주차</h3>`;
-    html += '<table data-original-style="25"><tr><th>구분</th>' +
+    html += `<h3 style="margin:18px 0 6px; font-size:.95rem;">${w.weekNo}주차</h3>`;
+    html += '<table style="margin-left:0; width:100%;"><tr><th>구분</th>' +
       ASSIGN_DAYS.map(d => `<th class="date-cell">${d} (${w.dates[d]})</th>`).join('') + '</tr>';
     CLASS_IDS.forEach(cid => {
       html += `<tr><td><b>${cid}</b></td>`;
@@ -2933,3 +3287,6 @@ document.addEventListener('paste', (e) => {
 });
 
 loadAll();
+</script>
+</body>
+</html>

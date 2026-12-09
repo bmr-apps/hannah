@@ -3,10 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "vendor": "node scripts/copy-vendor.mjs",
+    "predev": "node scripts/copy-vendor.mjs",
+    "prebuild": "node scripts/copy-vendor.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "db:migrate": "node scripts/db-migrate.mjs"
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "port": "node scripts/port-legacy.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

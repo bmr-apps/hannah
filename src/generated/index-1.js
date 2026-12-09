@@ -1,15 +1,15 @@
-import { showPublicCleaningForDate } from './cleaning-public-read.js';
-import { encodeAction } from './original-events.js';
+// 자동 생성: scripts/port-legacy.mjs — legacy/index.html 의 2번째 <script type="module">
+import '../runtime/boot.js';
 
-    import { initializeApp, getApps, getApp } from './preview-data.js';
-    import { getDatabase, ref, onValue } from './preview-data.js';
+    import { initializeApp, getApps, getApp } from '../runtime/rtdb.js';
+    import { getDatabase, ref, onValue } from '../runtime/rtdb.js';
 
     // ── 청소 당번표(cleaning_duty_3.html) 데이터 읽기 전용 패널 ──────────────
     // 같은 Firebase 프로젝트를 그대로 사용하되, 위 메인 스크립트가 이미 앱을 초기화해두었으면
     // 그 앱을 재사용한다(같은 설정으로 initializeApp을 두 번 부르면 오류가 나기 때문).
     // 이 스크립트는 cleaningDuty 노드를 읽기만 하고 절대 쓰지 않으므로, 기존 예약/성경읽기/
     // 인원체크 기능에는 영향이 없다.
-    const cdFirebaseConfig = {};
+    const cdFirebaseConfig = { /* Firebase 설정값은 저장소에 남기지 않음 */ };
     const cdApp = getApps().length ? getApp() : initializeApp(cdFirebaseConfig);
     const cdDb = getDatabase(cdApp);
 
@@ -42,10 +42,10 @@ import { encodeAction } from './original-events.js';
         const cell = cellData[z.name];
         const names = (cell?.names || []).map(n => {
           if (dateRecycling.includes(n)){
-            return `<span data-original-style="1" title="이 날 분리수거 당번과 겹칩니다">⚠${n}</span>`;
+            return `<span data-style="background:#fee2e2;color:#991b1b;font-weight:700;border-radius:4px;padding:0 4px;" title="이 날 분리수거 당번과 겹칩니다">⚠${n}</span>`;
           } else if (cdIsNonHomeDayDuty(cid, day, n)){
             const homeDay = (wdMapForCid[n]||{}).day;
-            return `<span data-original-style="2" title="원래 요일(${homeDay||'?'}요일)이 아닌 이 날 보강으로 청소하게 된 학생입니다">${n}</span>`;
+            return `<span data-style="color:#2563eb;font-weight:700;" title="원래 요일(${homeDay||'?'}요일)이 아닌 이 날 보강으로 청소하게 된 학생입니다">${n}</span>`;
           }
           return n;
         });
@@ -102,28 +102,28 @@ import { encodeAction } from './original-events.js';
       let html = '';
       if (wd.day === '금'){
         html += '<div class="text-xs text-emerald-700 mb-2">금요일은 반별 문구로 안내됩니다.</div>';
-        html += '<div class="overflow-x-auto"><table class="w-full text-xs" data-original-style="3">';
+        html += '<div class="overflow-x-auto"><table class="w-full text-xs" data-style="border-collapse:collapse;">';
         html += `<tr><th class="${thCls}">반</th><th class="${thCls}">안내</th></tr>`;
         CD_CLASS_IDS.forEach((cid, ci) => {
           const label = (cdFridayLabel[cid] && cdFridayLabel[cid][wd.weekNo]) || '다같이';
           const bg = `background:${bandColorFor(ci)};`;
-          html += `<tr><td class="${tdCls} font-bold" data-duty-band="${ci % 2}">${cid}</td><td class="${tdCls}" data-duty-band="${ci % 2}">${label}</td></tr>`;
+          html += `<tr><td class="${tdCls} font-bold" data-style="${bg}">${cid}</td><td class="${tdCls}" data-style="${bg}">${label}</td></tr>`;
         });
         html += '</table></div>';
       } else {
-        html += '<div class="overflow-x-auto"><table class="w-full text-xs" data-original-style="3">';
+        html += '<div class="overflow-x-auto"><table class="w-full text-xs" data-style="border-collapse:collapse;">';
         html += `<tr><th class="${thCls}">반</th><th class="${thCls}">구역</th><th class="${thCls}">담당 학생</th></tr>`;
         CD_CLASS_IDS.forEach((cid, ci) => {
           const bg = `background:${bandColorFor(ci)};`;
           const rows = cdZoneRows(cid, wd.weekNo, wd.day);
           if (!rows.length){
-            html += `<tr><td class="${tdCls} font-bold" data-duty-band="${ci % 2}">${cid}</td><td class="${tdCls}" data-duty-band="${ci % 2}" colspan="2">구역 정보 없음</td></tr>`;
+            html += `<tr><td class="${tdCls} font-bold" data-style="${bg}">${cid}</td><td class="${tdCls}" data-style="${bg}" colspan="2">구역 정보 없음</td></tr>`;
             return;
           }
           rows.forEach((r, idx) => {
             html += '<tr>';
-            if (idx === 0) html += `<td class="${tdCls} font-bold" data-duty-band="${ci % 2}" rowspan="${rows.length}">${cid}</td>`;
-            html += `<td class="${tdCls}" data-duty-band="${ci % 2}">${r.zone}</td><td class="${tdCls}" data-duty-band="${ci % 2}">${r.namesHtml}</td>`;
+            if (idx === 0) html += `<td class="${tdCls} font-bold" data-style="${bg}" rowspan="${rows.length}">${cid}</td>`;
+            html += `<td class="${tdCls}" data-style="${bg}">${r.zone}</td><td class="${tdCls}" data-style="${bg}">${r.namesHtml}</td>`;
             html += '</tr>';
           });
         });
@@ -173,23 +173,21 @@ import { encodeAction } from './original-events.js';
 
     // index.html의 메인 달력(renderCalendar)이 날짜 버튼을 클릭할 때 이 함수를 호출한다.
     window.__showCleaningForDate = renderCleaningForDate;
-    window.__syncCleaningPanelHeight = () => {
-      // Booking-disabled dates still have their original cleaning click listener.
-      for (const button of document.querySelectorAll('#calendar button:disabled')) {
-        button.disabled = false;
-        button.classList.remove('cursor-not-allowed');
-        button.classList.add('cursor-pointer');
-        button.title = '청소 당번 보기';
-      }
-      cdSyncPanelHeight();
-    };
-    window.__syncCleaningPanelHeight();
+    window.__syncCleaningPanelHeight = cdSyncPanelHeight;
 
-    window.__showCleaningForDate = date => {
-      const title = document.getElementById('cleaningPanelTitle');
-      const container = document.getElementById('cleaningPanelBody');
-      const day = ['일','월','화','수','목','금','토'][date.getDay()];
-      title.textContent = '🧹 ' + (date.getMonth() + 1) + '/' + date.getDate() + ' 청소 당번 (' + day + ')';
-      void showPublicCleaningForDate(date,container).then(cdSyncPanelHeight);
-    };
-    window.__showCleaningForDate(new Date());
+    onValue(ref(cdDb, 'cleaningDuty'), (snap) => {
+      const data = snap.val() || {};
+      cdQuarter = data.quarter || { weeks: [] };
+      if (!cdQuarter.weeks) cdQuarter.weeks = [];
+      cdZones = data.zones || {};
+      cdClassroomAssignment = data.classroomAssignment || {};
+      cdRecyclingAssignment = data.recyclingAssignment || {};
+      cdWeekdayAssignment = data.weekdayAssignment || {};
+      cdFridayLabel = data.fridayLabel || {};
+      renderCleaningForDate(cdSelectedDate);
+    }, (err) => {
+      console.error('청소 당번표 데이터를 불러오지 못했습니다', err);
+      const body = document.getElementById('cleaningPanelBody');
+      if (body) body.textContent = '청소 당번표 데이터를 불러오지 못했습니다.';
+    });
+  

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko">
+<!-- 자동 생성 파일입니다. 직접 고치지 말고 legacy/cleaning_duty_3.html 을 고친 뒤 node scripts/port-legacy.mjs 를 실행하세요. -->
+<html lang="ko" data-page="cleaning">
 <head>
-<meta name="robots" content="noindex">
-<link rel="stylesheet" href="./src/original-attributes.css">
 <meta charset="utf-8" />
+  <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>청소 당번표</title>
-<link rel="stylesheet" href="./src/cleaning.css">
+  <link rel="stylesheet" href="./src/generated/cleaning.css">
 </head>
 <body>
 <div id="toastHost" class="no-print"></div>
@@ -14,7 +14,7 @@
 
   <div class="card">
     <h1>🧹 청소 당번표</h1>
-    <p class="subtitle">학교생활지원 시스템과는 별도 페이지 · 청소 당번표 확인 및 관리</p>
+    <p class="subtitle">학교생활지원 시스템과는 별도 페이지 · 교사 전용 · Firebase 실시간 동기화</p>
     <div class="notice" id="topNotice">불러오는 중...</div>
   </div>
 
@@ -23,7 +23,7 @@
   <div id="todayView" class="hidden">
     <div class="card">
       <p class="section-title">📅 오늘의 청소 — 전체 반 통합 뷰</p>
-      <p class="desc" data-original-style="8">반별로 입력한 교실청소·분리수거 배정을 모아서 자동으로 보여줍니다. 손으로 옮겨 적을 필요 없이 항상 최신 상태입니다. 금요일은 이 화면에는 표시하지 않으며, 각 반 탭의 배정표에서 확인·수정할 수 있습니다.</p>
+      <p class="desc" data-style="margin-left:0;">반별로 입력한 교실청소·분리수거 배정을 모아서 자동으로 보여줍니다. 손으로 옮겨 적을 필요 없이 항상 최신 상태입니다. 금요일은 이 화면에는 표시하지 않으며, 각 반 탭의 배정표에서 확인·수정할 수 있습니다.</p>
       <div id="todayTable"></div>
     </div>
   </div>
@@ -34,19 +34,19 @@
     <p class="section-title"><span class="badge">Q</span> 쿼터 설정 <span class="pill pill-todo">모든 반 공통</span></p>
     <p class="desc">쿼터 시작일과 길이를 입력하면 전체 반에 공통으로 달력이 생성됩니다. 쿼터 라벨은 균등배분 누적 구분에 쓰이니 쿼터가 바뀔 때마다 새 라벨로 바꿔주세요 (예: 2026-1Q, 2026-2Q...).</p>
     <div class="row">
-      <label>라벨 <input type="text" id="qLabel" value="2026-3Q" data-original-style="26"></label>
+      <label>라벨 <input type="text" id="qLabel" value="2026-3Q" data-style="width:110px;"></label>
       <label>시작일(월요일) <input type="date" id="qStart"></label>
       <label>쿼터 길이
         <select id="qWeeks">
           <option value="8">8주</option><option value="9" selected>9주</option><option value="10">10주</option><option value="custom">직접입력</option>
         </select>
       </label>
-      <input type="number" id="qWeeksCustom" placeholder="주차수" data-original-style="27">
+      <input type="number" id="qWeeksCustom" placeholder="주차수" data-style="width:70px; display:none;">
       <!-- 교무부장 요청(2026-10-06): "달력생성 버튼 오른쪽" — 화면이 좁아 .row가 줄바꿈되면
            두 버튼이 서로 떨어져 버튼(아래)이 입력칸들과 같은 줄에 남아 보이는 문제가 있었다.
            두 버튼을 하나의 flex 묶음으로 감싸 줄바꿈이 일어나도 항상 붙어서 함께 다음 줄로
            넘어가도록 했다(달력 생성의 "오른쪽"이라는 위치 관계 자체는 항상 유지됨). -->
-      <span data-original-style="28">
+      <span data-style="display:inline-flex; gap:8px;">
         <button class="btn" id="genCalBtn">달력 생성</button>
         <button class="btn sky" id="bulkFridayBtn" title="모든 반(6학년 포함)의 금요일 문구를 홀수 주차는 '여양육', 짝수 주차는 '남양육', 9주차는 '다같이'로 한 번에 바꿔 저장합니다. 손으로 다르게 입력해둔 금요일 문구도 모두 덮어씁니다.">📅 금요일 로테이션 적용</button>
       </span>
@@ -78,8 +78,8 @@
     <p class="desc">지금 선택된 반의 청소구역과 구역별 인원수입니다. 반마다 다르게 설정하세요.</p>
     <div id="zoneTable"></div>
     <div class="row">
-      <input type="text" id="zoneName" placeholder="구역 이름 (예: 도서관)" data-original-style="29">
-      <input type="number" id="zoneSize" placeholder="인원수" data-original-style="30" value="3">
+      <input type="text" id="zoneName" placeholder="구역 이름 (예: 도서관)" data-style="width:160px;">
+      <input type="number" id="zoneSize" placeholder="인원수" data-style="width:70px;" value="3">
       <button class="btn secondary" id="addZoneBtn">+ 구역 추가</button>
     </div>
   </div>
@@ -99,9 +99,9 @@
   <div class="card">
     <p class="section-title"><span class="badge">3</span> 교실청소 자동배정</p>
     <p class="desc">학생마다 이번 쿼터 동안 청소 요일이 고정되고(까먹지 않도록), 그 요일 안에서만 구역을 주차마다 바꿔가며 균등배분합니다. 다음 쿼터에는 요일이 자동으로 하루씩 밀립니다(월→화→수→목→월). 분리수거 당번(그 날짜)·갈등 쌍은 자동 제외되고, 지난 쿼터까지의 누적 횟수가 적은 학생을 우선 배정합니다. 손으로 직접 고친 칸은 다시 실행해도 바뀌지 않고 그대로 유지됩니다(그 칸의 "되돌리기" 버튼을 누르면 다시 자동배정 대상으로 돌아갑니다).</p>
-    <div class="row" data-original-style="31">
-      <span id="dayPriorityModeRow" data-original-style="32">
-        <span data-original-style="33">배정 규칙:</span>
+    <div class="row" data-style="align-items:center;">
+      <span id="dayPriorityModeRow" data-style="display:none; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span data-style="font-weight:600; font-size:.9rem;">배정 규칙:</span>
         <label title="다른 반과 동일한 방식입니다. 이 요일 고정 인원이 구역 총 정원보다 적으면, 다른 요일 학생을 데려와(보강) 정원을 채웁니다.">
           <input type="radio" name="dayPriorityMode" id="dayPriorityModeOff" value="off"> 기존 규칙적 배정
         </label>
@@ -109,8 +109,8 @@
           <input type="radio" name="dayPriorityMode" id="dayPriorityModeOn" value="on"> 요일 우선 배정
         </label>
       </span>
-      <span id="genderSplitModeRow" data-original-style="32">
-        <span data-original-style="33">배정 규칙:</span>
+      <span id="genderSplitModeRow" data-style="display:none; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span data-style="font-weight:600; font-size:.9rem;">배정 규칙:</span>
         <label title="다른 요일과 동일한 방식입니다. 성별과 무관하게 누적 횟수가 적은 학생을 우선 배정합니다.">
           <input type="radio" name="genderSplitMode" id="genderSplitModeOff" value="off"> 기존 규칙적 배정
         </label>
@@ -120,7 +120,7 @@
       </span>
       <button class="btn violet" id="autoAssignBtn">자동배정 실행</button>
       <button class="btn warn" id="undoAutoAssignBtn" title="가장 최근에 '자동배정 실행'을 누르기 직전 상태(배정표·학생별 요일)로 이 반을 되돌립니다. 실수로 자동배정을 눌렀을 때 사용하세요.">↩️ 이전 데이터 불러오기</button>
-      <button class="btn print" data-action-click="%5B%22__printAssign%22%5D">🖨️ 이 반 배정표 인쇄</button>
+      <button class="btn print" data-onclick="window.__printAssign()">🖨️ 이 반 배정표 인쇄</button>
     </div>
     <div class="row">
       <label title="반 인원이 정원보다 적을 때, 그 부족분(다른 요일 학생이 보강으로 오는 날)을 이 요일에 몰아둡니다. 반마다 사정이 다르면(예: 어느 요일이 일찍 끝나는지) 반별로 다르게 선택할 수 있습니다. '지정 안 함'을 고르면 한 요일에 몰지 않고 4개 요일에 고르게 나눕니다 — 분리수거 당번이 특정 요일에 고정된 학생이 있어 그 요일 보강 후보가 자주 부족해질 때(예: 특정 학생만 계속 11회가 나올 때) 유용합니다.">
@@ -136,7 +136,7 @@
       <label title="평소에는 체크하지 마세요 — 이미 정해진 학생별 요일을 그대로 유지한 채 구역만 다시 배정합니다. 체크하면 이번 쿼터의 요일 고정 배정을 처음부터 새로 계산합니다(부족분이 몰릴 요일을 바꾸거나 위 규칙(F3-d)이 처음 적용되는 경우 등, 한 번만 사용).">
         <input type="checkbox" id="resetWeekday"> 이번 쿼터 요일 배정도 새로 계산 (평소엔 체크 해제 — 학생별 요일이 다시 섞입니다)
       </label>
-      <button class="btn" title="화면에 보이는 모든 주차의 칸을 한 번에 훑어서, 그중 값이 바뀐 칸만 저장합니다 — 주차마다 따로 '저장' 버튼을 누르지 않아도 됩니다. 손대지 않은 칸은 그대로 두므로(자동배정 대상에서 빠지지 않음), 여러 주차를 한꺼번에 고친 뒤 마지막에 한 번만 눌러도 안전합니다." data-action-click="%5B%22__saveAllAssignWeeks%22%5D">전체 주차 저장</button>
+      <button class="btn" title="화면에 보이는 모든 주차의 칸을 한 번에 훑어서, 그중 값이 바뀐 칸만 저장합니다 — 주차마다 따로 '저장' 버튼을 누르지 않아도 됩니다. 손대지 않은 칸은 그대로 두므로(자동배정 대상에서 빠지지 않음), 여러 주차를 한꺼번에 고친 뒤 마지막에 한 번만 눌러도 안전합니다." data-onclick="window.__saveAllAssignWeeks()">전체 주차 저장</button>
     </div>
     <div id="assignNotes"></div>
     <div id="assignTable"></div>
@@ -161,11 +161,6 @@
 
 </div>
 
-<script type="module" src="./src/cleaning-0.js"></script>
-<script type="module" src="./src/cleaning-admin-read.js"></script>
-<footer class="school-preview-footer">
-  <a href="./" aria-label="학교생활지원 시스템 첫 화면"><img src="./src/school-mark.svg" width="28" height="28" alt=""></a>
-  <span>가상 데이터 테스트 화면</span>
-</footer>
+<script type="module" src="./src/generated/cleaning-0.js"></script>
 </body>
 </html>
