@@ -3,13 +3,16 @@
 // 원래 화면 코드(legacy/*.html)는 Firebase 를 쓰던 그대로 이 모듈을 불러 쓴다.
 //
 //  · 처음 열 때 모든 칸(section)을 한 번에 읽어 둔다.
-//  · 바뀐 칸만 다시 읽는다: 누가 쓰면 실시간 알림(broadcast)으로, 알림을 놓쳐도 몇 초마다 rev 비교로.
+//  · 그 뒤로는 "바뀐 부분만" 받는다: 누가 저장하면 실시간 알림(broadcast)에 바뀐 내용이 실려 오고,
+//    알림을 놓쳐도 몇 초마다 rtdb_changes 로 내 rev 이후의 변경 기록만 받아 그대로 반영한다.
 //  · 쓰기는 화면에 먼저 반영하고(Firebase 처럼) 서버에 보낸다. 실패하면 서버 값으로 되돌린다.
-//  · runTransaction 은 rev 를 비교해 다른 사람이 먼저 쓴 경우 최신 값으로 다시 계산한다.
+//  · runTransaction 은 실제로 바뀐 항목만 비교해 저장한다 — 다른 자리를 신청한 학생끼리는 충돌하지 않고,
+//    같은 자리를 동시에 노린 경우에만 서버가 알려 준 최신 값으로 곧바로 다시 계산한다.
 import { supabase } from '../supabase.js';
 
 const POLL_MS = 8000;
 const CHANNEL = 'hannah-rtdb';
+const BROADCAST_LIMIT = 30000; // 알림에 실을 수 있는 변경 내용 크기(넘으면 알림만 보내고 받는 쪽이 기록을 읽음)
 
 // 관리자 비밀번호 칸은 서버에 두지 않는다. 화면 코드가 비교하는 값은 이 페이지에서만 쓰는
 // 아무도 모르는 임시 값이고, 관리자 확인은 구글 로그인(admin.js)이 한다.
@@ -23,6 +26,7 @@ let ready = null;
 let channel = null;
 
 const clone = (v) => (v == null ? null : JSON.parse(JSON.stringify(v)));
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function snapshot(value, key = null) {
   const v = value ?? null;
@@ -34,7 +38,10 @@ function snapshot(value, key = null) {
       if (v && typeof v === 'object') for (const k of Object.keys(v)) if (fn(snapshot(v[k], k)) === true) return true;
       return false;
     },
-    child: (path) => snapshot(at(v, String(path).split('/').filter(Boolean)), String(path).split('/').filter(Boolean).at(-1) ?? null),
+    child: (path) => {
+      const p = String(path).split('/').filter(Boolean);
+      return snapshot(at(v, p), p.at(-1) ?? null);
+    },
   };
 }
 
@@ -75,9 +82,9 @@ function put(tree, parts, value) {
     while (arr.length && arr[arr.length - 1] === null) arr.pop();
     return arr.length ? arr : null;
   }
-  const node = tree && typeof tree === 'object' && !Array.isArray(tree) ? { ...tree } : {};
+  const node = isPlainObject(tree) ? { ...tree } : {};
   const child = put(node[k] ?? null, rest, value);
-  if (child === null || (typeof child === 'object' && !Array.isArray(child) && !Object.keys(child).length)) delete node[k];
+  if (child === null || (isPlainObject(child) && !Object.keys(child).length)) delete node[k];
   else node[k] = child;
   return Object.keys(node).length ? node : null;
 }
@@ -112,6 +119,7 @@ function deliver(l) {
   catch (e) { console.error('[rtdb] onValue 처리 중 오류', e); }
 }
 
+// ── 서버에서 받기 ─────────────────────────────────────────────────────
 async function fetchSections(sections) {
   const { data, error } = await supabase.rpc('rtdb_get', { p_sections: sections ?? null });
   if (error) throw error;
@@ -129,44 +137,86 @@ async function refresh(sections) {
   for (const s of changed) notify(s);
 }
 
-let pendingRefresh = new Set();
-let refreshTimer = null;
-function scheduleRefresh(section) {
-  pendingRefresh.add(section);
-  clearTimeout(refreshTimer);
-  refreshTimer = setTimeout(() => {
-    const list = [...pendingRefresh];
-    pendingRefresh = new Set();
-    refresh(list).catch((e) => console.warn('[rtdb] 다시 읽기 실패', e));
-  }, 120);
+// 내 rev 이후의 변경 기록만 받아 반영한다(기록이 모자라면 그 칸만 통째로 다시 읽음)
+let syncTimer = null;
+let syncing = false;
+let syncAgain = false;
+function scheduleSync(delay = 150) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(runSync, delay);
+}
+async function runSync() {
+  if (syncing) { syncAgain = true; return; }
+  syncing = true;
+  try {
+    const since = {};
+    for (const [s, { rev }] of cache) since[s] = rev;
+    const { data, error } = await supabase.rpc('rtdb_changes', { p_since: since });
+    if (error) throw error;
+    const full = [];
+    for (const [section, info] of Object.entries(data ?? {})) {
+      if (info.full) { full.push(section); continue; }
+      const cur = cache.get(section) ?? { value: null, rev: 0 };
+      if (Number(info.rev) <= cur.rev) continue;
+      let value = cur.value;
+      for (const c of info.changes ?? []) if (Number(c.rev) > cur.rev) value = put(value, c.path ?? [], c.value ?? null);
+      cache.set(section, { value, rev: Number(info.rev) });
+      notify(section);
+    }
+    if (full.length) await refresh(full);
+  } catch (e) {
+    console.warn('[rtdb] 변경 확인 실패', e?.message ?? e);
+  } finally {
+    syncing = false;
+    if (syncAgain) { syncAgain = false; scheduleSync(); }
+  }
 }
 
-async function poll() {
-  try {
-    const { data, error } = await supabase.rpc('rtdb_revs');
-    if (error) throw error;
-    for (const [section, rev] of Object.entries(data ?? {})) {
-      if ((cache.get(section)?.rev ?? -1) !== Number(rev)) scheduleRefresh(section);
-    }
-  } catch (e) { console.warn('[rtdb] 변경 확인 실패', e?.message ?? e); }
+function onBroadcast(payload) {
+  const section = payload?.section;
+  const rev = Number(payload?.rev);
+  if (!section || !Number.isFinite(rev)) return;
+  const cur = cache.get(section);
+  if (!cur || cur.rev >= rev) return;
+  if (Array.isArray(payload.changes) && cur.rev === rev - 1) {
+    let value = cur.value;
+    for (const c of payload.changes) value = put(value, c.path ?? [], c.value ?? null);
+    cache.set(section, { value, rev });
+    notify(section);
+  } else {
+    scheduleSync();
+  }
 }
 
 function startSync() {
   try {
     channel = supabase.channel(CHANNEL, { config: { broadcast: { self: false } } })
-      .on('broadcast', { event: 'rev' }, ({ payload }) => {
-        const s = payload?.section;
-        if (s && (cache.get(s)?.rev ?? -1) < Number(payload.rev)) scheduleRefresh(s);
-      })
+      .on('broadcast', { event: 'rev' }, ({ payload }) => onBroadcast(payload))
       .subscribe();
   } catch (e) { console.warn('[rtdb] 실시간 알림 연결 실패 — 주기적 확인만 사용', e); }
-  setInterval(() => { if (document.visibilityState !== 'hidden') poll(); }, POLL_MS);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') poll(); });
-  window.addEventListener('online', poll);
+  setInterval(() => { if (document.visibilityState !== 'hidden') scheduleSync(0); }, POLL_MS);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleSync(0); });
+  window.addEventListener('online', () => scheduleSync(0));
 }
 
-function announce(section, rev) {
-  try { channel?.send({ type: 'broadcast', event: 'rev', payload: { section, rev } }); } catch { /* 알림 실패는 주기적 확인이 메운다 */ }
+function announce(section, rev, changes) {
+  try {
+    const payload = { section, rev };
+    if (changes && JSON.stringify(changes).length < BROADCAST_LIMIT) payload.changes = changes;
+    channel?.send({ type: 'broadcast', event: 'rev', payload });
+  } catch { /* 알림 실패는 주기적 확인이 메운다 */ }
+}
+
+// 내가 저장한 결과를 화면 기억에 반영한다. 서버 rev 가 바로 다음 번호면 그대로 맞추고,
+// 그사이 다른 사람이 저장했으면(rev 가 건너뜀) 내 것만 먼저 반영하고 나머지는 변경 기록으로 받는다.
+function commitLocal(section, beforeRev, rev, changes) {
+  const cur = cache.get(section) ?? { value: null, rev: 0 };
+  let value = cur.value;
+  for (const c of changes) value = put(value, c.path, clone(c.value));
+  if (cur.rev === beforeRev && rev === beforeRev + 1) cache.set(section, { value, rev });
+  else { cache.set(section, { value, rev: Math.min(cur.rev, rev - 1) }); scheduleSync(); }
+  notify(section);
+  announce(section, rev, changes);
 }
 
 export function whenReady() {
@@ -185,6 +235,7 @@ export function whenReady() {
   return ready;
 }
 
+// ── 서버에 쓰기 ───────────────────────────────────────────────────────
 function rpcError(error) {
   const msg = String(error?.message ?? error);
   const e = new Error(
@@ -202,6 +253,32 @@ async function write(parts, value, expectedRev = null) {
   });
   if (error) throw rpcError(error);
   return Number(data);
+}
+
+// runTransaction 결과 중 실제로 바뀐 하위 항목만, "읽었을 때 값 그대로일 때만" 저장한다.
+async function writeChangedKeys(parts, oldValue, newValue) {
+  const before = oldValue ?? {};
+  const after = newValue ?? {};
+  const changes = [];
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    const a = before[key] ?? null;
+    const b = after[key] ?? null;
+    if (JSON.stringify(a) !== JSON.stringify(b)) changes.push({ key, expected: a, value: b });
+  }
+  if (!changes.length) return { rev: null, changes };
+  const { data, error } = await supabase.rpc('rtdb_set_keys', { p_path: parts, p_changes: changes });
+  if (error) throw rpcError(error);
+  if (!data?.ok) {
+    // 같은 항목을 누가 먼저 바꿨다 → 서버가 알려 준 지금 값을 화면 기억에 넣고 다시 계산하게 한다
+    const section = parts[0];
+    const cur = cache.get(section) ?? { value: null, rev: 0 };
+    let value = cur.value;
+    for (const [key, v] of Object.entries(data?.current ?? {})) value = put(value, [...parts.slice(1), key], v);
+    cache.set(section, { value, rev: cur.rev });
+    const e = new Error('conflict'); e.code = 'conflict'; e.patched = true;
+    throw e;
+  }
+  return { rev: Number(data.rev), changes };
 }
 
 // ── Firebase 와 같은 이름의 함수들 ─────────────────────────────────────
@@ -239,15 +316,13 @@ export async function set(parts, value) {
   if (!section) throw new Error('최상위 전체는 한 번에 쓸 수 없습니다.');
   if (VIRTUAL[section]) return; // 관리자 비밀번호 변경 등: 이제 구글 로그인으로 관리하므로 저장하지 않는다
   const v = cleanValue(clone(value));
+  const path = parts.slice(1);
   const before = cache.get(section) ?? { value: null, rev: 0 };
-  cache.set(section, { value: put(clone(before.value), parts.slice(1), v), rev: before.rev });
+  cache.set(section, { value: put(clone(before.value), path, v), rev: before.rev });
   notify(section);
   try {
     const rev = await write(parts, v);
-    const cur = cache.get(section);
-    if (rev === before.rev + 1) cache.set(section, { value: cur.value, rev });
-    else scheduleRefresh(section);
-    announce(section, rev);
+    commitLocal(section, before.rev, rev, [{ path, value: v }]);
   } catch (e) {
     await refresh([section]).catch(() => {});
     throw e;
@@ -262,22 +337,28 @@ export async function runTransaction(parts, updateFn) {
   await whenReady();
   const section = parts[0];
   if (!section || VIRTUAL[section]) throw new Error('이 위치에는 runTransaction 을 쓸 수 없습니다.');
-  for (let attempt = 0; attempt < 15; attempt++) {
+  const base = parts.slice(1);
+  // 많은 학생이 같은 자리를 한꺼번에 신청해도 끝까지 처리되도록, 횟수가 아니라 시간(25초)으로 제한한다
+  const deadline = Date.now() + 25000;
+  for (let attempt = 0; Date.now() < deadline; attempt++) {
     const cur = cache.get(section) ?? { value: null, rev: 0 };
-    const oldValue = at(cur.value, parts.slice(1));
+    const oldValue = at(cur.value, base);
     const next = updateFn(clone(oldValue));
     if (next === undefined) return { committed: false, snapshot: snapshot(oldValue) };
     const v = cleanValue(clone(next));
     try {
-      const rev = await write(parts, v, cur.rev);
-      cache.set(section, { value: put(clone(cur.value), parts.slice(1), v), rev });
-      notify(section);
-      announce(section, rev);
+      if (isPlainObject(oldValue ?? {}) && isPlainObject(v ?? {})) {
+        const r = await writeChangedKeys(parts, oldValue, v);
+        if (r.rev !== null) commitLocal(section, cur.rev, r.rev, r.changes.map((c) => ({ path: [...base, c.key], value: c.value })));
+      } else {
+        const rev = await write(parts, v, cur.rev);
+        commitLocal(section, cur.rev, rev, [{ path: base, value: v }]);
+      }
       return { committed: true, snapshot: snapshot(v) };
     } catch (e) {
       if (e.code !== 'conflict') throw e;
-      await refresh([section]);
-      await new Promise((r) => setTimeout(r, 30 + Math.random() * 120 * (attempt + 1)));
+      if (!e.patched) await refresh([section]);
+      await new Promise((r) => setTimeout(r, Math.random() * Math.min(400, 20 + attempt * 20)));
     }
   }
   throw new Error('다른 사람이 동시에 저장하고 있어 잠시 뒤 다시 시도해 주세요.');
@@ -288,7 +369,7 @@ export async function replaceSection(section, value) {
   await whenReady();
   const rev = await write([section], cleanValue(clone(value)));
   await refresh([section]);
-  announce(section, rev);
+  announce(section, rev, null);
   return rev;
 }
 export const knownSections = () => [...cache.keys()];
