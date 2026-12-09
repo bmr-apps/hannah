@@ -91,11 +91,14 @@ Deno.serve(async (req) => {
       const email = user.email.toLowerCase();
       let hubStaff = false;
       try {
-        const r = await checkHubGroups(email, ['교직원', 'staff']);
-        hubStaff = r.asked.some((a) => a.member);
+        // 그룹 이름을 지정하지 않고 이 사람이 속한 그룹 전체를 받아, 이름이 '교직원'(또는 주소 이름 staff)인지 본다
+        // (없는 그룹 이름을 물으면 허브가 오류를 돌려주므로)
+        const r = await checkHubGroups(email, []);
+        hubStaff = r.groups.some((g) => g.name === '교직원' || g.slug === 'staff');
       } catch (e) {
-        console.error(FN, 'admin-sync 명부 확인 실패', (e as Error)?.message ?? e);
-        return json(req, 502, { error: '허브 교직원 명부를 확인하지 못했습니다.' });
+        const msg = String((e as Error)?.message ?? e);
+        console.error(FN, 'admin-sync 명부 확인 실패', msg);
+        return json(req, 502, { error: '허브 교직원 명부를 확인하지 못했습니다.', detail: msg.slice(0, 200) });
       }
       if (hubStaff) {
         await db`insert into ${db(SCHEMA)}.rtdb_hub_staff (email, checked_at) values (${email}, now())
