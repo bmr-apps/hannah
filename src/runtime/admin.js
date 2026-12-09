@@ -6,12 +6,22 @@ import { supabase } from '../supabase.js';
 import { ADMIN_TOKEN, replaceSection } from './rtdb.js';
 
 const INTENT_KEY = 'hannah:adminIntent';
-let status = { email: null, is_admin: false, is_developer: false };
+let status = { email: null, is_admin: false, is_developer: false, is_hub_staff: false, hub_sync: null };
+
+// 허브 '교직원' 명부 확인(서버 함수). 실패해도 관리자 목록·개발자 판정은 그대로 쓰인다.
+async function syncHubStaff() {
+  const call = supabase.functions.invoke('hannah-fn/admin-sync', { method: 'POST', body: {} });
+  const timeout = new Promise((r) => setTimeout(() => r({ error: new Error('시간 초과') }), 5000));
+  const { data, error } = await Promise.race([call, timeout]);
+  if (error) { console.warn('[admin] 허브 교직원 명부 확인 실패', error?.message ?? error); return 'error'; }
+  return data?.hub_staff ? 'staff' : 'not-staff';
+}
 
 export async function loadAdminStatus() {
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return status;
+    status.hub_sync = await syncHubStaff().catch(() => 'error');
     const { data, error } = await supabase.rpc('rtdb_admin_status');
     if (error) throw error;
     status = { ...status, ...(data ?? {}) };
@@ -128,7 +138,14 @@ function setupAdminTools(host) {
   // 관리자 계정
   const accounts = el('section', 'bg-gray-50 p-4 rounded');
   accounts.append(el('h3', 'text-lg font-bold mb-2', '관리자 계정 (학교 구글 계정)'));
-  accounts.append(el('p', 'text-sm text-gray-600 mb-3', `지금 로그인: ${status.email}${status.is_developer ? ' · 이 앱 개발자(항상 관리자)' : ''}`));
+  accounts.append(el('p', 'text-sm text-gray-600 mb-1', `지금 로그인: ${status.email}${status.is_developer ? ' · 이 앱 개발자(항상 관리자)' : ''}`));
+  const hubText = status.hub_sync === 'error'
+    ? '⚠️ 허브 "교직원" 명부를 확인하지 못했습니다. 잠시 뒤 다시 로그인해 보세요(아래 목록과 개발자 계정은 그대로 관리자).'
+    : status.is_hub_staff ? '✅ 허브 "교직원" 명부에 있는 계정입니다.' : '이 계정은 허브 "교직원" 명부에 없습니다.';
+  accounts.append(el('p', 'text-sm text-gray-600 mb-1', hubText));
+  accounts.append(el('p', 'text-sm text-gray-600 mb-3',
+    '허브 → 👥 그룹·명부의 "교직원" 그룹에 있는 선생님은 학교 구글 계정으로 로그인하면 자동으로 관리자가 됩니다. ' +
+    '명부에 없는 분만 아래에 메일을 추가하세요.'));
   const list = el('ul', 'text-sm space-y-1 mb-3');
   const row = el('div', 'flex gap-2');
   const input = el('input', 'flex-1 px-3 py-2 border border-gray-300 rounded');

@@ -14,8 +14,9 @@
 //   GET  /hello             부른 사람(user)과 비밀값 설정 여부
 //   GET  /documents?collection=notice   documents 표에서 최근 20개
 //   POST /documents         (로그인 필요) { "collection": "notice", "data": { … } } 저장
+//   POST /admin-sync        (로그인 필요) 허브 '교직원' 그룹 명부에 있으면 관리자로 기록(hannah.rtdb_hub_staff)
 import postgres from 'npm:postgres@3.4.5';
-import { checkHubAuth, healthJson, type HubUser } from './lib/hub.ts';
+import { checkHubAuth, checkHubGroups, healthJson, type HubUser } from './lib/hub.ts';
 
 const FN = 'hannah-fn';
 const SCHEMA = 'hannah';
@@ -83,6 +84,26 @@ Deno.serve(async (req) => {
       const [row] = await db`insert into ${db(SCHEMA)}.documents (collection, data, owner)
         values (${b.collection}, ${db.json(b.data as Record<string, never>)}, ${user.id}) returning id, collection, data, owner, created_at`;
       return json(req, 201, row);
+    }
+    if (path === '/admin-sync' && req.method === 'POST') {
+      // 허브 '교직원' 그룹 명부와 관리자 자동 연동 — 명부에 있으면 기록하고, 없으면 지운다
+      if (!user?.email) return json(req, 401, { error: '로그인이 필요합니다.' });
+      const email = user.email.toLowerCase();
+      let hubStaff = false;
+      try {
+        const r = await checkHubGroups(email, ['교직원', 'staff']);
+        hubStaff = r.asked.some((a) => a.member);
+      } catch (e) {
+        console.error(FN, 'admin-sync 명부 확인 실패', (e as Error)?.message ?? e);
+        return json(req, 502, { error: '허브 교직원 명부를 확인하지 못했습니다.' });
+      }
+      if (hubStaff) {
+        await db`insert into ${db(SCHEMA)}.rtdb_hub_staff (email, checked_at) values (${email}, now())
+          on conflict (email) do update set checked_at = now()`;
+      } else {
+        await db`delete from ${db(SCHEMA)}.rtdb_hub_staff where email = ${email}`;
+      }
+      return json(req, 200, { email, hub_staff: hubStaff });
     }
     return json(req, 404, { error: '없는 경로입니다.' });
   } catch (e) {
