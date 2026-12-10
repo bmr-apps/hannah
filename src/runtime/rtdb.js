@@ -373,3 +373,5 @@ export async function replaceSection(section, value) {
   return rev;
 }
 export const knownSections = () => [...cache.keys()];
+// 지금 화면이 가진 값을 바로 읽는다(onValue 없이 한 번만 필요할 때)
+export const peek = (path) => clone(valueAt(ref(null, path)));

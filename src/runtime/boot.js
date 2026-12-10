@@ -4,11 +4,12 @@
 import './compat.js';
 import { whenReady } from './rtdb.js';
 import { loadAdminStatus, clearStaleAdminFlags, setupIndexAdmin, setupCleaningAdmin } from './admin.js';
+import { loadStudentStatus, setupIndexStudent } from './student.js';
 
 whenReady();
-await loadAdminStatus();
+await Promise.all([loadAdminStatus(), loadStudentStatus()]);
 clearStaleAdminFlags();
 
 const page = document.documentElement.dataset.page;
-if (page === 'index') setupIndexAdmin();
+if (page === 'index') { setupIndexAdmin(); setupIndexStudent(); }
 if (page === 'cleaning') setupCleaningAdmin();
