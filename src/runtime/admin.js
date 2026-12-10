@@ -66,6 +66,20 @@ function afterPageStarts(fn) {
   else window.addEventListener('load', go, { once: true });
 }
 
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const EMAIL_SCAN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+// 원래 화면과 같은 방식으로, 같은 주소(vendor/)의 엑셀 라이브러리를 필요할 때만 불러온다
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script'); // bmr-allow: 같은 주소(vendor/xlsx.full.min.js)의 엑셀 라이브러리
+    s.src = import.meta.env.BASE_URL + 'vendor/xlsx.full.min.js';
+    s.onload = () => (window.XLSX ? resolve(window.XLSX) : reject(new Error('엑셀 라이브러리를 불러오지 못했습니다.')));
+    s.onerror = () => reject(new Error('엑셀 라이브러리를 불러오지 못했습니다.'));
+    document.head.appendChild(s);
+  });
+}
+
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 // ── 메인 화면(index) ────────────────────────────────────────────────────
@@ -149,7 +163,7 @@ function setupAdminTools(host) {
   const list = el('ul', 'text-sm space-y-1 mb-3');
   const row = el('div', 'flex gap-2');
   const input = el('input', 'flex-1 px-3 py-2 border border-gray-300 rounded');
-  input.type = 'email'; input.placeholder = 'teacher@bmrschool.org';
+  input.type = 'text'; input.placeholder = 'teacher@bmrschool.org (여러 명은 쉼표로 구분)';
   const add = el('button', 'px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700', '추가');
   add.type = 'button';
   row.append(input, add);
@@ -172,11 +186,48 @@ function setupAdminTools(host) {
       list.append(li);
     }
   }
+  // 메일 여러 개를 한꺼번에 추가 (입력칸에 쉼표·줄바꿈으로 붙여 넣거나, 엑셀 파일에서 읽은 목록)
+  async function addMany(emails) {
+    const list = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_RE.test(e)))];
+    if (!list.length) { alert('메일 주소를 찾지 못했습니다.'); return; }
+    if (list.length > 1 && !confirm(`${list.length}명을 관리자로 추가합니다:\n${list.slice(0, 15).join('\n')}${list.length > 15 ? `\n… 외 ${list.length - 15}명` : ''}\n\n계속할까요?`)) return;
+    const failed = [];
+    for (const email of list) {
+      const { error } = await supabase.rpc('rtdb_admin_add', { p_email: email });
+      if (error) failed.push(`${email} (${error.message})`);
+    }
+    await reload();
+    alert(failed.length ? `${list.length - failed.length}명 추가, ${failed.length}명 실패:\n${failed.join('\n')}` : `${list.length}명을 관리자로 추가했습니다.`);
+  }
   add.addEventListener('click', async () => {
-    const email = input.value.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+$/.test(email)) { alert('메일 주소를 확인해 주세요.'); return; }
-    const { error } = await supabase.rpc('rtdb_admin_add', { p_email: email });
-    if (error) alert('추가 실패: ' + error.message); else { input.value = ''; reload(); }
+    const emails = input.value.split(/[\s,;]+/).filter(Boolean);
+    if (!emails.length) { alert('메일 주소를 입력해 주세요.'); return; }
+    await addMany(emails);
+    input.value = '';
+  });
+
+  // 엑셀(xlsx·xls·csv)로 한꺼번에 추가: 파일 안 어느 칸이든 메일 주소처럼 생긴 값은 모두 읽는다
+  const fileRow = el('div', 'mt-3 text-sm');
+  fileRow.append(el('p', 'text-gray-600 mb-1', '엑셀로 한꺼번에 추가: 선생님 메일 주소가 들어 있는 엑셀 파일을 고르세요(열 위치·제목은 상관없음).'));
+  const xfile = el('input', 'block'); xfile.type = 'file'; xfile.accept = '.xlsx,.xls,.csv';
+  fileRow.append(xfile);
+  accounts.append(fileRow);
+  xfile.addEventListener('change', async () => {
+    const f = xfile.files?.[0];
+    if (!f) return;
+    try {
+      const XLSX = await loadXlsx();
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const found = [];
+      for (const name of wb.SheetNames) {
+        for (const row of XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' })) {
+          for (const cell of row) for (const m of String(cell).matchAll(EMAIL_SCAN)) found.push(m[0]);
+        }
+      }
+      await addMany(found);
+    } catch (e) {
+      alert('엑셀 파일을 읽지 못했습니다: ' + (e?.message ?? e));
+    } finally { xfile.value = ''; }
   });
   reload();
 
