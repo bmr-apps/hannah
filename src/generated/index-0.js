@@ -593,7 +593,7 @@ import '../runtime/boot.js';
 
         // 동아리/밴드 활동 확인
         let hasClubActivity = false;
-        for (let booking of myBookings) {
+        for (let booking of [...myBookings, { room, slot: timeslot }]) { // 새 사이트: 지금 신청하려는 강의실도 함께 확인(순서 무관)
           const noteKey = `${dow}-${booking.room}-${booking.slot}`;
           const note = scheduleNotes[noteKey] || '';
           if (note.includes('동아리') || note.includes('밴드') || note.includes('찬양팀') || note.includes('축제')) {
@@ -2468,7 +2468,7 @@ import '../runtime/boot.js';
           // 동아리/밴드 활동 확인 (Transaction 내부에서 직접 체크)
           const dow = getDayOfWeek(selectedDate);
           let hasClubActivity = false;
-          for (let booking of alreadyBooked) {
+          for (let booking of [...alreadyBooked, { room: classroom, slot: timeSlot }]) { // 새 사이트: 지금 신청하려는 강의실도 함께 확인(순서 무관)
             const noteKey = `${dow}-${booking.room}-${booking.slot}`;
             const note = scheduleNotes[noteKey] || '';
             if (note.includes('동아리') || note.includes('밴드') || note.includes('찬양팀') || note.includes('축제')) {

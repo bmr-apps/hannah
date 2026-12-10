@@ -24,6 +24,37 @@ const PAGES = [
   { file: 'cleaning_duty_3.html', name: 'cleaning', tailwind: false },
 ];
 
+// ── 새 사이트에만 적용하는 변경 ─────────────────────────────────────────
+// Netlify 원본(legacy/)은 그대로 두고, 변환할 때만 아래 부분을 바꾼다. 원본이 바뀌어 찾을 글이
+// 정확히 한 번 나오지 않으면 변환을 멈추고 알려 준다(조용히 빠지는 일이 없도록).
+const NEW_SITE_PATCHES = {
+  'index.html': [
+    {
+      why: '동아리·밴드·찬양팀·축제 강의실: 순서와 상관없이 같은 날 1건 추가 허용(화면 판단)',
+      from: 'for (let booking of myBookings) {',
+      to: 'for (let booking of [...myBookings, { room, slot: timeslot }]) { // 새 사이트: 지금 신청하려는 강의실도 함께 확인(순서 무관)',
+    },
+    {
+      why: '동아리·밴드·찬양팀·축제 강의실: 순서와 상관없이 같은 날 1건 추가 허용(저장 직전 판단)',
+      from: 'for (let booking of alreadyBooked) {',
+      to: 'for (let booking of [...alreadyBooked, { room: classroom, slot: timeSlot }]) { // 새 사이트: 지금 신청하려는 강의실도 함께 확인(순서 무관)',
+    },
+    {
+      why: '안내 문구',
+      from: '<b>배정 된 강의실을 먼저 신청 후 같은 날 1개의 강의실을 추가로 신청</b>',
+      to: '<b>신청 순서와 상관없이 같은 날 1개의 강의실을 추가로 신청</b>',
+    },
+  ],
+};
+function applyPatches(file, html) {
+  for (const p of NEW_SITE_PATCHES[file] ?? []) {
+    const n = html.split(p.from).length - 1;
+    if (n !== 1) { console.error(`${file}: 새 사이트 변경 "${p.why}" 을 적용할 곳을 찾지 못했습니다(${n}곳). 원본이 바뀌었는지 확인하세요.`); process.exit(1); }
+    html = html.replace(p.from, p.to);
+  }
+  return html;
+}
+
 const args = process.argv.slice(2);
 const importIdx = args.indexOf('--import');
 if (importIdx >= 0) {
@@ -53,7 +84,7 @@ const report = [];
 for (const p of PAGES) {
   const src = join(LEGACY, p.file);
   if (!existsSync(src)) { console.error(`legacy/${p.file} 이 없습니다. --import 로 먼저 가져오세요.`); process.exit(1); }
-  let html = readFileSync(src, 'utf8');
+  let html = applyPatches(p.file, readFileSync(src, 'utf8'));
 
   // 1) 스크립트 떼어 내기 (안의 문자열에 <style> 등이 있어도 건드리지 않도록 먼저)
   const scripts = [];
