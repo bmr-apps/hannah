@@ -33,9 +33,16 @@ export function setupIndexStudent() {
   bar.id = 'hannahStudentBar';
   host.parentElement.insertBefore(bar, host);
 
+  // 관리자 로그인 칸이 열려 있거나 관리자 화면일 때는 학생 로그인 안내를 숨긴다(헷갈리지 않도록)
+  const adminForm = document.getElementById('adminLoginForm');
+  const adminDash = document.getElementById('adminDashboard');
+  const adminView = () => (adminForm && !adminForm.classList.contains('hidden')) || (adminDash && !adminDash.classList.contains('hidden'));
+  const watch = new MutationObserver(() => bar.classList.toggle('hidden', !enabled || adminView()));
+  for (const t of [adminForm, adminDash]) if (t) watch.observe(t, { attributes: true, attributeFilter: ['class'] });
+
   function render() {
     bar.replaceChildren();
-    bar.classList.toggle('hidden', !enabled);
+    bar.classList.toggle('hidden', !enabled || adminView());
     if (!enabled) { unlockNames(); return; }
     const box = el('div', 'flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3');
     const text = el('div', 'text-sm text-blue-900');
