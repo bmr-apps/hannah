@@ -81,16 +81,18 @@ export function setupIndexStudent() {
       hideFields(name);
       return;
     }
+    // 학생 구글 로그인을 켜면 메인 화면의 이름·비밀번호 칸은 쓰지 않는다(로그인 전에도 숨김)
     showFields();
+    grid.classList.add('hidden');
     if (me?.unmatched) {
-      bar.append(panel(`⚠️ ${email} 계정이 명단에 없습니다. 선생님께 알려 주세요. 아래에 이름과 비밀번호를 직접 입력해도 됩니다.`, [logoutBtn()]));
+      bar.append(panel(`⚠️ ${email} 계정이 명단에 없습니다. 선생님께 알려 주세요.`, [logoutBtn()]));
     } else if (email && adminStatus().is_admin) {
       bar.append(panel(`선생님 계정(${email})으로 로그인되어 있습니다. 학생은 로그아웃 후 학생 계정으로 로그인하세요.`, [logoutBtn()]));
     } else if (email) {
       bar.append(panel(`${email} 계정은 학생 계정(학번@bmrschool.org)이 아닙니다.`,
         [button('학생 계정으로 다시 로그인', 'bg-violet-600 text-white', async () => { await signOutHere(); startGoogleLogin('student'); })]));
     } else {
-      bar.append(panel('🎓 학교 구글 계정(학번@bmrschool.org)으로 로그인하면 이름·비밀번호를 입력하지 않아도 됩니다.',
+      bar.append(panel('🎓 강의실·크롬북 신청은 학교 구글 계정(학번@bmrschool.org)으로 로그인한 뒤 할 수 있습니다.',
         [button('학생 구글 로그인', 'bg-violet-600 text-white', () => startGoogleLogin('student'))]));
     }
   }
@@ -149,6 +151,15 @@ export function setupIndexStudent() {
     setTimeout(() => btn.click(), 50);
   }).observe(document.body, { childList: true, subtree: true });
 
+  // 로그인 전 크롬북 안내 문구도 구글 로그인 기준으로 바꾼다
+  const needLogin = '학생 구글 로그인을 하면 신청할 수 있습니다.';
+  new MutationObserver(() => {
+    if (!enabled || signedIn()) return;
+    const box = document.getElementById('userCbContent');
+    const msg = box?.querySelector('div');
+    if (msg && msg.textContent.includes('이름과 비밀번호를 입력하면')) msg.textContent = needLogin;
+  }).observe(document.body, { childList: true, subtree: true });
+
   // 예약 취소: 로그인한 학생 본인 예약이면 비밀번호를 묻지 않는다(그 예약에 저장된 비밀번호를 대신 넣음)
   let pendingDelete = null;
   const nativePrompt = window.prompt.bind(window);
@@ -165,6 +176,13 @@ export function setupIndexStudent() {
   const afterStart = () => {
     const original = window.attemptDeleteBooking;
     if (typeof original !== 'function') return;
+    const book = window.bookClassroom;
+    if (typeof book === 'function') {
+      window.bookClassroom = (...args) => {
+        if (enabled && !signedIn()) { alert(needLogin); return; }
+        return book(...args);
+      };
+    }
     window.attemptDeleteBooking = (dateKey, classroom, timeSlot, index, ...rest) => {
       pendingDelete = { key: `${dateKey}-${classroom}-${timeSlot}`, index };
       setTimeout(() => { pendingDelete = null; }, 15000);
