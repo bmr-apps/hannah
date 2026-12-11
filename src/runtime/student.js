@@ -41,6 +41,9 @@ export function setupIndexStudent() {
   const bibleForm = document.getElementById('bibleLoginForm');
   const bibleName = document.getElementById('bibleUserName');
   const biblePw = document.getElementById('biblePassword');
+  const bibleBtn = document.getElementById('bibleLoginBtn');
+  const bibleBtnHint = bibleBtn?.nextElementSibling;   // "처음 로그인 시 비밀번호가 자동 설정됩니다"
+  const bibleLogout = document.getElementById('bibleLogoutBtn');
   const bibleNote = el('div', 'mb-4 hidden');
   bibleNote.id = 'hannahBibleStudentNote';
   bibleName?.parentElement?.parentElement?.insertBefore(bibleNote, bibleName.parentElement);
@@ -84,6 +87,10 @@ export function setupIndexStudent() {
     // 학생 구글 로그인을 켜면 메인 화면의 이름·비밀번호 칸은 쓰지 않는다(로그인 전에도 숨김)
     showFields();
     grid.classList.add('hidden');
+    hideBibleForm();
+    bibleNote.replaceChildren(panel('🎓 성경읽기도 학교 구글 계정(학번@bmrschool.org)으로 로그인하면 바로 들어갈 수 있습니다.',
+      email ? [logoutBtn()] : [button('학생 구글 로그인', 'bg-violet-600 text-white', () => startGoogleLogin('student'))]));
+    bibleNote.classList.remove('hidden');
     if (me?.unmatched) {
       bar.append(panel(`⚠️ ${email} 계정이 명단에 없습니다. 선생님께 알려 주세요.`, [logoutBtn()]));
     } else if (email && adminStatus().is_admin) {
@@ -114,12 +121,14 @@ export function setupIndexStudent() {
   }
   function hideFields(name) {
     grid.classList.add('hidden');
-    for (const blk of [bibleName?.parentElement, biblePw?.parentElement]) blk?.classList.add('hidden');
-    bibleNote.replaceChildren(panel(`🎓 ${me.name} (${me.student_no}) — 아래 버튼을 누르면 바로 들어갑니다.`, []));
+    hideBibleForm();
+    bibleLogout?.classList.add('hidden'); // 성경읽기 로그아웃은 메인 화면 로그아웃 하나로
+    bibleNote.replaceChildren(panel(`🎓 ${me.name} (${me.student_no}) 으로 들어가는 중…`, []));
     bibleNote.classList.remove('hidden');
     const tick = () => {
       setValue(nameInput, name, true);
       setValue(pwInput, token());
+      if (bibleManual) return;
       setValue(bibleName, name);
       setValue(biblePw, biblePassword(name));
     };
@@ -130,9 +139,36 @@ export function setupIndexStudent() {
   function showFields() {
     clearInterval(timer); timer = null;
     grid.classList.remove('hidden');
-    for (const blk of [bibleName?.parentElement, biblePw?.parentElement]) blk?.classList.remove('hidden');
+    for (const blk of [bibleName?.parentElement, biblePw?.parentElement, bibleBtn, bibleBtnHint]) blk?.classList.remove('hidden');
+    bibleLogout?.classList.remove('hidden');
     bibleNote.classList.add('hidden');
   }
+  function hideBibleForm() {
+    for (const blk of [bibleName?.parentElement, biblePw?.parentElement, bibleBtn, bibleBtnHint]) blk?.classList.add('hidden');
+  }
+
+  // 로그인한 학생이 성경읽기를 열면 로그인 버튼을 대신 눌러 바로 본인 화면으로 들어간다
+  let bibleTried = false;
+  let bibleManual = false;
+  if (bibleForm) new MutationObserver(() => {
+    const visible = !bibleForm.classList.contains('hidden') && !bibleForm.closest('.hidden');
+    if (!visible) { bibleTried = false; return; }
+    if (bibleTried || !signedIn() || !bibleBtn) return;
+    bibleTried = true;
+    const name = displayName();
+    setValue(bibleName, name);
+    setValue(biblePw, biblePassword(name));
+    setTimeout(() => bibleBtn.click(), 50);
+    // 혹시 자동으로 들어가지 못하면(예전 비밀번호와 다름 등) 원래 칸을 보여 직접 입력할 수 있게 한다
+    setTimeout(() => {
+      const err = document.getElementById('bibleLoginError');
+      if (bibleForm.classList.contains('hidden') || !err || err.classList.contains('hidden')) return;
+      for (const blk of [bibleName?.parentElement, biblePw?.parentElement, bibleBtn]) blk?.classList.remove('hidden');
+      bibleManual = true;
+      biblePw.value = '';
+      bibleNote.replaceChildren(panel('자동으로 들어가지 못했습니다. 예전에 쓰던 성경읽기 비밀번호를 입력해 주세요.', []));
+    }, 2000);
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
 
   // 크롬북: 비밀번호 확인 칸이 나타나면 저장된 비밀번호(처음이면 자동 비밀번호)로 바로 통과
   new MutationObserver(() => {
