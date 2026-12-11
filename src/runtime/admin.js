@@ -3,7 +3,7 @@
 // 임시 값(ADMIN_TOKEN)을 넣어 주는 방식으로 원래 로그인 흐름을 그대로 탄다.
 // 실제로 저장할 수 있는지는 서버(hannah.rtdb_is_admin)가 매번 다시 확인한다.
 import { supabase } from '../supabase.js';
-import { ADMIN_TOKEN, replaceSection, set as rtdbSet, whenReady } from './rtdb.js';
+import { ADMIN_TOKEN, allowAdminWrites, replaceSection, set as rtdbSet, whenReady } from './rtdb.js';
 import { setupStudentAdmin } from './student.js';
 
 const INTENT_KEY = 'hannah:adminIntent';
@@ -26,6 +26,7 @@ export async function loadAdminStatus() {
     const { data, error } = await supabase.rpc('rtdb_admin_status');
     if (error) throw error;
     status = { ...status, ...(data ?? {}) };
+    allowAdminWrites(status.is_admin);
   } catch (e) { console.warn('[admin] 관리자 확인 실패', e?.message ?? e); }
   return status;
 }

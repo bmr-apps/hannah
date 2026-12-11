@@ -27,11 +27,23 @@ export const displayName = () => (me && !me.unmatched ? `${me.grade}${me.name}` 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 export function setupIndexStudent() {
-  const host = document.getElementById('adminLoginForm');
-  if (!host) return;
+  const nameInput = document.getElementById('userName');
+  const pwInput = document.getElementById('userPassword');
+  const grid = nameInput?.closest('.grid');
+  if (!grid || !pwInput) return;
+
+  // 학생 로그인 칸: 원래 이름·비밀번호 칸 자리(바로 위)에 연보라색으로
   const bar = el('div', 'mb-6 hidden');
   bar.id = 'hannahStudentBar';
-  host.parentElement.insertBefore(bar, host);
+  grid.parentElement.insertBefore(bar, grid);
+
+  // 성경읽기 로그인 칸에도 같은 안내
+  const bibleForm = document.getElementById('bibleLoginForm');
+  const bibleName = document.getElementById('bibleUserName');
+  const biblePw = document.getElementById('biblePassword');
+  const bibleNote = el('div', 'mb-4 hidden');
+  bibleNote.id = 'hannahBibleStudentNote';
+  bibleName?.parentElement?.parentElement?.insertBefore(bibleNote, bibleName.parentElement);
 
   // 관리자 로그인 칸이 열려 있거나 관리자 화면일 때는 학생 로그인 안내를 숨긴다(헷갈리지 않도록)
   const adminForm = document.getElementById('adminLoginForm');
@@ -40,66 +52,127 @@ export function setupIndexStudent() {
   const watch = new MutationObserver(() => bar.classList.toggle('hidden', !enabled || adminView()));
   for (const t of [adminForm, adminDash]) if (t) watch.observe(t, { attributes: true, attributeFilter: ['class'] });
 
-  function render() {
-    bar.replaceChildren();
-    bar.classList.toggle('hidden', !enabled || adminView());
-    if (!enabled) { unlockNames(); return; }
-    const box = el('div', 'flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3');
-    const text = el('div', 'text-sm text-blue-900');
+  const signedIn = () => enabled && !!displayName();
+  const token = () => `g${me.student_no}`; // 로그인한 학생의 새 신청에 쓰는 비밀번호(학생은 입력하지 않음)
+
+  function panel(textContent, buttons) {
+    const box = el('div', 'flex flex-wrap items-center justify-between gap-3 bg-violet-50 border-2 border-violet-300 rounded-lg px-4 py-3');
+    box.append(el('div', 'text-sm text-violet-900 font-medium', textContent));
     const btns = el('div', 'flex gap-2');
-    const name = displayName();
-    if (name) {
-      text.textContent = `🎓 ${me.grade}-${me.class || '?'}-${me.number || '?'} ${me.name} (${me.student_no})으로 로그인됨 — 이름이 자동으로 입력됩니다.`;
-      btns.append(button('로그아웃', 'bg-white text-blue-700 border border-blue-300', async () => { await signOutHere(); location.reload(); }));
-    } else if (me?.unmatched) {
-      text.textContent = `⚠️ ${email} 계정이 명단에 없습니다. 선생님께 알려 주세요. (로그인 없이 이름을 직접 입력해 신청할 수 있습니다)`;
-      btns.append(button('로그아웃', 'bg-white text-blue-700 border border-blue-300', async () => { await signOutHere(); location.reload(); }));
-    } else if (email && adminStatus().is_admin) {
-      text.textContent = `선생님 계정(${email})으로 로그인되어 있습니다.`;
-    } else if (email) {
-      text.textContent = `${email} 계정은 학생 계정(학번@bmrschool.org)이 아닙니다.`;
-      btns.append(button('다른 계정으로 로그인', 'bg-blue-600 text-white', async () => { await signOutHere(); startGoogleLogin('student'); }));
-    } else {
-      text.textContent = '학생은 학교 구글 계정(학번@bmrschool.org)으로 로그인하면 이름이 자동으로 입력됩니다.';
-      btns.append(button('학생 로그인', 'bg-blue-600 text-white', () => startGoogleLogin('student')));
-    }
-    box.append(text, btns);
-    bar.append(box);
-    if (name) lockNames(name);
+    for (const b of buttons) btns.append(b);
+    box.append(btns);
+    return box;
   }
   function button(label, cls, onClick) {
-    const b = el('button', `px-3 py-1.5 rounded text-sm hover:opacity-90 ${cls}`, label);
+    const b = el('button', `px-4 py-2 rounded-lg text-sm font-bold hover:opacity-90 ${cls}`, label);
     b.type = 'button';
     b.addEventListener('click', onClick);
     return b;
   }
+  const logoutBtn = () => button('로그아웃', 'bg-white text-violet-700 border border-violet-300', async () => { await signOutHere(); location.reload(); });
 
-  // 원래 화면은 신청 뒤 이름 칸을 비우거나 다시 그리므로, 잠깐마다 확인해 다시 채운다
+  function render() {
+    bar.replaceChildren();
+    bar.classList.toggle('hidden', !enabled || adminView());
+    const name = displayName();
+    if (!enabled) { showFields(); return; }
+    if (name) {
+      bar.append(panel(`🎓 ${me.grade}-${me.class || '?'}-${me.number || '?'} ${me.name} (${me.student_no}) 으로 로그인됨 — 이름·비밀번호를 입력하지 않아도 됩니다.`, [logoutBtn()]));
+      hideFields(name);
+      return;
+    }
+    showFields();
+    if (me?.unmatched) {
+      bar.append(panel(`⚠️ ${email} 계정이 명단에 없습니다. 선생님께 알려 주세요. 아래에 이름과 비밀번호를 직접 입력해도 됩니다.`, [logoutBtn()]));
+    } else if (email && adminStatus().is_admin) {
+      bar.append(panel(`선생님 계정(${email})으로 로그인되어 있습니다. 학생은 로그아웃 후 학생 계정으로 로그인하세요.`, [logoutBtn()]));
+    } else if (email) {
+      bar.append(panel(`${email} 계정은 학생 계정(학번@bmrschool.org)이 아닙니다.`,
+        [button('학생 계정으로 다시 로그인', 'bg-violet-600 text-white', async () => { await signOutHere(); startGoogleLogin('student'); })]));
+    } else {
+      bar.append(panel('🎓 학교 구글 계정(학번@bmrschool.org)으로 로그인하면 이름·비밀번호를 입력하지 않아도 됩니다.',
+        [button('학생 구글 로그인', 'bg-violet-600 text-white', () => startGoogleLogin('student'))]));
+    }
+  }
+
+  // 원래 화면은 신청 뒤 이름·비밀번호 칸을 비우므로, 로그인한 동안은 잠깐마다 다시 채운다(칸은 숨김)
   let timer = null;
-  function fill(id, name) {
-    const input = document.getElementById(id);
-    if (!input) return;
-    input.readOnly = true;
-    input.classList.add('bg-gray-100');
-    if (input.value !== name) {
-      input.value = name;
+  // notify=true 는 화면이 다시 그려져야 하는 이름 칸에만(비밀번호 칸은 신청 버튼을 누를 때만 읽히므로 조용히 채운다)
+  function setValue(input, value, notify = false) {
+    if (!input || input.value === value) return;
+    input.value = value;
+    if (notify) {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
-  function lockNames(name) {
-    const tick = () => { fill('userName', name); fill('bibleUserName', name); };
+  function biblePassword(name) {
+    const base = name.replace(/^\d/, '');
+    return peek(`bibleReading/${name}/password`) || peek(`bibleReading/${base}/password`) || token();
+  }
+  function hideFields(name) {
+    grid.classList.add('hidden');
+    for (const blk of [bibleName?.parentElement, biblePw?.parentElement]) blk?.classList.add('hidden');
+    bibleNote.replaceChildren(panel(`🎓 ${me.name} (${me.student_no}) — 아래 버튼을 누르면 바로 들어갑니다.`, []));
+    bibleNote.classList.remove('hidden');
+    const tick = () => {
+      setValue(nameInput, name, true);
+      setValue(pwInput, token());
+      setValue(bibleName, name);
+      setValue(biblePw, biblePassword(name));
+    };
     tick();
     clearInterval(timer);
     timer = setInterval(tick, 700);
   }
-  function unlockNames() {
+  function showFields() {
     clearInterval(timer); timer = null;
-    for (const id of ['userName', 'bibleUserName']) {
-      const input = document.getElementById(id);
-      if (input && input.readOnly) { input.readOnly = false; input.classList.remove('bg-gray-100'); }
-    }
+    grid.classList.remove('hidden');
+    for (const blk of [bibleName?.parentElement, biblePw?.parentElement]) blk?.classList.remove('hidden');
+    bibleNote.classList.add('hidden');
   }
+
+  // 크롬북: 비밀번호 확인 칸이 나타나면 저장된 비밀번호(처음이면 자동 비밀번호)로 바로 통과
+  new MutationObserver(() => {
+    if (!signedIn()) return;
+    const input = document.getElementById('cbAuthPwd');
+    const btn = document.getElementById('cbAuthBtn');
+    if (!input || !btn || input.dataset.hannahAuto) return;
+    input.dataset.hannahAuto = '1';
+    const found = (peek('rosterTueThu') || []).concat(peek('rosterMonWed') || [])
+      .find((s) => String(s.grade) === String(me.grade) && s.name === me.name);
+    // 원래 화면의 크롬북 학생 번호 규칙(getCbStudentSid)과 같게: 6학년은 반을 0으로
+    const sid = found ? `${found.grade}_${String(found.grade) === '6' ? '0' : String(found.class || '0')}_${found.number}` : null;
+    const saved = sid ? peek(`chromebookBookings/_pw/${sid}`) : null;
+    input.value = saved || token();
+    input.closest('div')?.classList.add('hidden');
+    setTimeout(() => btn.click(), 50);
+  }).observe(document.body, { childList: true, subtree: true });
+
+  // 예약 취소: 로그인한 학생 본인 예약이면 비밀번호를 묻지 않는다(그 예약에 저장된 비밀번호를 대신 넣음)
+  let pendingDelete = null;
+  const nativePrompt = window.prompt.bind(window);
+  window.prompt = (message, def) => {
+    if (signedIn() && pendingDelete && String(message ?? '').includes('예약 삭제를 위해 비밀번호')) {
+      const { key, index } = pendingDelete;
+      let list = peek(`bookings/${key}`) || [];
+      if (!Array.isArray(list)) list = Object.values(list).filter((b) => b && b.name);
+      const b = list[index];
+      if (b && b.name === displayName()) return b.password ?? '';
+    }
+    return nativePrompt(message, def);
+  };
+  const afterStart = () => {
+    const original = window.attemptDeleteBooking;
+    if (typeof original !== 'function') return;
+    window.attemptDeleteBooking = (dateKey, classroom, timeSlot, index, ...rest) => {
+      pendingDelete = { key: `${dateKey}-${classroom}-${timeSlot}`, index };
+      setTimeout(() => { pendingDelete = null; }, 15000);
+      return original(dateKey, classroom, timeSlot, index, ...rest);
+    };
+  };
+  if (document.readyState === 'complete') setTimeout(afterStart, 300);
+  else window.addEventListener('load', () => setTimeout(afterStart, 300), { once: true });
 
   onValue(ref(null, 'hannahSettings'), (snap) => {
     enabled = !!snap.val()?.studentGoogleLogin;

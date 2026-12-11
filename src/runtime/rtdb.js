@@ -20,6 +20,15 @@ const adminToken = (crypto.randomUUID?.() ?? String(Math.random())) + '-' + Date
 export const ADMIN_TOKEN = adminToken;
 const VIRTUAL = { adminPassword: () => adminToken };
 
+// 누구나 저장할 수 있는 칸(서버 hannah.rtdb_sections.public_write 와 같게 유지).
+// 나머지 칸은 관리자만 저장할 수 있다. 원래 화면은 학생 화면에서도 지난 날짜 설정 정리 등으로
+// 관리자 칸을 저장하려 하는데, 서버가 거절하면 값이 되돌아가며 다시 저장을 시도해 화면이 끝없이 다시 그려진다.
+// 그래서 관리자가 아니면 그런 저장은 이 화면에만 반영하고 서버에는 보내지 않는다(정리는 관리자 화면에서 이뤄진다).
+const PUBLIC_SECTIONS = new Set(['bookings', 'archivedBookings', 'chromebookBookings', 'bibleReading']);
+let adminWrites = false;
+export function allowAdminWrites(on) { adminWrites = !!on; }
+const localOnly = (section) => !adminWrites && !PUBLIC_SECTIONS.has(section);
+
 const cache = new Map();          // section -> { value, rev }
 const listeners = new Set();      // { parts, callback, last }
 let ready = null;
@@ -320,6 +329,7 @@ export async function set(parts, value) {
   const before = cache.get(section) ?? { value: null, rev: 0 };
   cache.set(section, { value: put(clone(before.value), path, v), rev: before.rev });
   notify(section);
+  if (localOnly(section)) return;
   try {
     const rev = await write(parts, v);
     commitLocal(section, before.rev, rev, [{ path, value: v }]);
@@ -346,6 +356,11 @@ export async function runTransaction(parts, updateFn) {
     const next = updateFn(clone(oldValue));
     if (next === undefined) return { committed: false, snapshot: snapshot(oldValue) };
     const v = cleanValue(clone(next));
+    if (localOnly(section)) {
+      cache.set(section, { value: put(clone(cur.value), base, v), rev: cur.rev });
+      notify(section);
+      return { committed: true, snapshot: snapshot(v) };
+    }
     try {
       if (isPlainObject(oldValue ?? {}) && isPlainObject(v ?? {})) {
         const r = await writeChangedKeys(parts, oldValue, v);
