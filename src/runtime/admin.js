@@ -31,20 +31,35 @@ export async function loadAdminStatus() {
 }
 export const adminStatus = () => status;
 
-function pageUrl() {
+// 구글 로그인에서 돌아올 주소에 ?hannah_login=<화면> 을 붙여 둔다. 휴대폰에서는 로그인 창이 다른 탭으로
+// 열렸다 돌아오면서 탭 저장소(sessionStorage)가 비는 경우가 있어, 주소로도 함께 전달한다.
+const INTENT_PARAM = 'hannah_login';
+function pageUrl(intent) {
   const u = new URL(location.href);
   u.hash = '';
-  for (const k of ['code', 'error', 'error_description']) u.searchParams.delete(k);
+  for (const k of ['code', 'error', 'error_description', INTENT_PARAM]) u.searchParams.delete(k);
+  if (intent) u.searchParams.set(INTENT_PARAM, intent);
   return u.href;
 }
+const intentFromUrl = (() => {
+  try {
+    const u = new URL(location.href);
+    const v = u.searchParams.get(INTENT_PARAM);
+    if (v) { u.searchParams.delete(INTENT_PARAM); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+    return v;
+  } catch { return null; }
+})();
 export function startGoogleLogin(intent) {
   try { sessionStorage.setItem(INTENT_KEY, intent); } catch { /* 무시 */ }
-  return supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: pageUrl(), queryParams: { prompt: 'select_account' } } });
+  return supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: pageUrl(intent), queryParams: { prompt: 'select_account' } } });
 }
+let intentTaken = false;
 export function takeIntent() {
   let v = null;
   try { v = sessionStorage.getItem(INTENT_KEY); sessionStorage.removeItem(INTENT_KEY); } catch { /* 무시 */ }
-  return v;
+  if (intentTaken) return v;
+  intentTaken = true;
+  return intentFromUrl || v;
 }
 export const signOutHere = () => supabase.auth.signOut({ scope: 'local' }).catch(() => {});
 
