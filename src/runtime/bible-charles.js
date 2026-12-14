@@ -179,7 +179,7 @@ export function setupBibleCharles() {
   function renderClass() {
     if (!user) { classBox.replaceChildren(); return; }
     const head = el('div', 'flex flex-wrap items-center gap-2');
-    head.append(el('span', 'text-sm font-bold text-gray-700 mr-1', '🐑 우리 반 친구 응원하기'));
+    head.append(el('span', 'text-sm font-bold text-gray-700 mr-1', '🐑 친구 응원하기 (전교생)'));
     for (const g of groups()) {
       const b = el('button', `px-3 py-1 text-sm font-bold rounded-full border ${openGroup === g ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'}`, g);
       b.type = 'button';
@@ -190,7 +190,7 @@ export function setupBibleCharles() {
     if (flashText) parts.push(el('div', 'mt-2 text-sm font-bold text-green-700', flashText));
     else if (openGroup) parts.push(el('div', 'mt-2 text-xs text-gray-500', cheeredToday()
       ? '오늘 응원을 이미 보냈어요. 내일 또 다른 친구를 응원할 수 있어요 🐑'
-      : '하루에 한 친구에게 응원을 보낼 수 있어요. 같은 친구에게는 한 번만, 누가 보냈는지는 비밀이에요.'));
+      : '어느 반 친구든 하루에 한 명에게 응원을 보낼 수 있어요. 같은 친구에게는 한 번만, 누가 보냈는지는 비밀이고 받은 횟수는 그 친구만 볼 수 있어요.'));
     if (openGroup) {
       const members = roster.filter((st) => groupOf(st) === openGroup)
         .sort((a, b) => Number(a.number) - Number(b.number));
