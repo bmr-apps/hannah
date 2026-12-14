@@ -390,18 +390,22 @@ export const SEASON_ITEM_LAYER = { school_bible_medal: 'layer-banner' };
 
 // ── 겨울 추가 아이템 ───────────────────────────────────────────────
 Object.assign(SEASON_PIXELS, {
-  winter_beanie: sprite(6.5, 0, { r: '#1d4ed8', R: '#60a5fa', w: '#f8fafc', W: '#cbd5e1' }, [
-    '..........www...........',
-    '.........wwWww..........',
-    '..........www...........',
-    '.......rrrrrrrrrr.......',
-    '.....rrrrrrrrrrrrrr.....',
-    '....rrRrrrRrrrRrrrRrr...',
-    '...rrrRRrrRRrrRRrrRRrr..',
-    '...rrrrrrrrrrrrrrrrrrr..',
-    '..wwwwwwwwwwwwwwwwwwwww.',
-    '..wWwWwWwWwWwWwWwWwWwWw.',
-    '..wwwwwwwwwwwwwwwwwwwww.',
+  // 방울 털 비니: 머리 윗부분을 덮는 둥근 털모자 + 골지 무늬 + 접힌 챙 + 방울
+  winter_beanie: sprite(4.5, 0, { p: '#f8fafc', P: '#64748b', k: '#1e3a8a', r: '#2563eb', R: '#1e40af', w: '#e2e8f0', W: '#94a3b8' }, [
+    '............PP..............',
+    '...........PppP.............',
+    '...........PppP.............',
+    '............PP..............',
+    '.........kkkrrkkk...........',
+    '.......kkrrRrrRrrkk.........',
+    '.....kkrrrRrrRrrRrrkk.......',
+    '....krrRrrRrrRrrRrrRrrk.....',
+    '...krrrRrrRrrRrrRrrRrrrk....',
+    '..krrrrRrrRrrRrrRrrRrrrrk...',
+    '..kwWwwWwwWwwWwwWwwWwwWwk...',
+    '..kwWwwWwwWwwWwwWwwWwwWwk...',
+    '..kwWwwWwwWwwWwwWwwWwwWwk...',
+    '..kkkkkkkkkkkkkkkkkkkkkkk...',
   ]),
   winter_fish_bread: sprite(15, 10, { w: '#e5e7eb', p: '#fde68a', P: '#d6b56a', b: '#b45309', B: '#78350f' }, [
     '..w....w..', '.w....w...', 'pppppppppp', 'pPppppppPp', 'pbbbbbbbBp', 'pbBbbbbbbp', 'pbbbbbbbBp',
