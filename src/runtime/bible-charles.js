@@ -259,6 +259,7 @@ export function setupBibleCharles() {
   let books = null;
   let mine = { inv: [], eq: {}, cheers: {} };
   let shopOpen = false;
+  let trying = {}; // 입어보기(저장하지 않음): { 자리: 아이템 id }
   let seenCheerAt = 0;
   const seenKey = () => `cheerSeen:${user}`;
   function markSeen(t) {
@@ -286,6 +287,7 @@ export function setupBibleCharles() {
     if (mine.inv.includes(item.id)) return;
     if (balance < item.price) { alert(`달란트가 ${item.price - balance}개 부족해요. 말씀을 더 읽고 다시 와 주세요! 📖`); return; }
     if (!confirm(`${item.name}을(를) ${item.price}달란트에 살까요?`)) return;
+    if (trying[item.slot]) { trying = { ...trying }; delete trying[item.slot]; }
     save({ inv: [...mine.inv, item.id], eq: { ...mine.eq, [item.slot]: item.id } });
   }
   function toggleWear(item) {
@@ -328,7 +330,20 @@ export function setupBibleCharles() {
           btn.className += worn ? ' bg-white text-green-700 border border-green-400' : ' bg-green-600 text-white hover:bg-green-700';
           btn.addEventListener('click', () => toggleWear(item));
         }
-        info.append(btn);
+        const row = el('div', 'flex flex-wrap items-center gap-1');
+        row.append(btn);
+        if (!worn) {
+          const on = trying[item.slot] === item.id;
+          const tryBtn = el('button', `mt-1 px-2 py-0.5 text-xs font-bold rounded ${on ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-700 hover:bg-purple-200'}`, on ? '입어보는 중' : '👀 입어보기');
+          tryBtn.type = 'button';
+          tryBtn.addEventListener('click', () => {
+            trying = { ...trying };
+            if (on) delete trying[item.slot]; else trying[item.slot] = item.id;
+            render();
+          });
+          row.append(tryBtn);
+        }
+        info.append(row);
         cell.append(icon, info);
         grid.append(cell);
       }
@@ -352,7 +367,8 @@ export function setupBibleCharles() {
     const t = talentsFrom(books, counts, start);
     const balance = t.total - spent();
 
-    const top = el('div', 'flex flex-wrap sm:flex-nowrap items-center gap-4');
+    // 상점을 열면 찰스가 화면 위에 붙어 있어 입어보기를 바로 볼 수 있다
+    const top = el('div', `flex flex-wrap sm:flex-nowrap items-center gap-4 ${shopOpen ? 'sticky top-0 z-10 bg-green-50 py-2' : ''}`);
     const text = el('div', 'flex-1 min-w-0 space-y-1');
     const title = el('div', 'flex flex-wrap items-baseline gap-2');
     title.append(el('span', 'text-lg font-bold text-green-900', info.name), el('span', 'text-xs font-bold text-white bg-green-600 rounded px-2 py-0.5', `${stage}단계`));
@@ -364,7 +380,7 @@ export function setupBibleCharles() {
     money.lastChild.title = `읽은 날 ${t.perDay} + 연속 보너스 ${t.streakBonus} + 완독 ${t.bookBonus} − 쓴 달란트 ${spent()}`;
     const shopBtn = el('button', 'text-sm font-bold px-3 py-1 rounded-full bg-green-600 text-white hover:bg-green-700', shopOpen ? '닫기' : '🛍️ 상점 · 옷장');
     shopBtn.type = 'button';
-    shopBtn.addEventListener('click', () => { shopOpen = !shopOpen; render(); });
+    shopBtn.addEventListener('click', () => { shopOpen = !shopOpen; trying = {}; render(); });
     money.append(shopBtn);
     text.append(title, bubble, stats, ...(today >= start ? [tip] : []), money);
     // 받은 응원(오늘)
@@ -379,7 +395,17 @@ export function setupBibleCharles() {
       if (fresh.length) markSeen(Math.max(...fresh));
     }
     if (today < start) text.append(el('div', 'text-xs text-gray-500', '🗓️ 2027년 3월 1일부터 읽은 기록으로 찰스가 자라고 달란트가 쌓여요. 그 전 기록은 성경읽기 현황에만 남아요.'));
-    top.append(sheep(stage, mine.eq), text);
+    const tryingIds = Object.values(trying);
+    if (tryingIds.length) {
+      const note = el('div', 'flex flex-wrap items-center gap-2 text-sm font-bold text-purple-800 bg-purple-50 border border-purple-200 rounded-lg px-3 py-1');
+      note.append(el('span', null, `👀 입어보는 중: ${tryingIds.map((id) => ITEMS[id]?.name).join(', ')} (사지 않으면 저장되지 않아요)`));
+      const back = el('button', 'px-2 py-0.5 text-xs rounded bg-white border border-purple-300 text-purple-700', '원래대로');
+      back.type = 'button';
+      back.addEventListener('click', () => { trying = {}; render(); });
+      note.append(back);
+      text.append(note);
+    }
+    top.append(sheep(stage, { ...mine.eq, ...trying }), text);
     card.replaceChildren(top);
     if (shopOpen) card.append(shopPanel(balance, t.bookBonus >= BOOK_CHAPTERS.length));
   }
@@ -395,6 +421,7 @@ export function setupBibleCharles() {
     books = null;
     mine = { inv: [], eq: {}, cheers: {} };
     shopOpen = false;
+    trying = {};
     openGroup = null;
     try { seenCheerAt = Number(globalThis.hannahStorage?.local.getItem(seenKey()) || 0); } catch { seenCheerAt = 0; }
     renderClass();
