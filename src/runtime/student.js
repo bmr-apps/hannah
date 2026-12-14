@@ -22,11 +22,16 @@ export async function loadStudentStatus() {
   } catch (e) { console.warn('[student] 학생 확인 실패', e?.message ?? e); }
 }
 
+// 앱 개발자(관리자 계정) 확인용 가상 학생: 학생 계정을 빌리지 않고도 학생 화면에서 신청·체크를 해 볼 수 있게 한다.
+// 이름이 "0테스트"라 실제 학생 기록과 섞이지 않는다(신청·성경읽기는 실제로 저장되므로 확인 뒤 지운다).
+const TEST_STUDENT = { student_no: 'TEST', grade: '0', class: '0', number: '0', name: '테스트', test: true };
+
 export const displayName = () => (me && !me.unmatched ? `${me.grade}${me.name}` : null);
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 export function setupIndexStudent() {
+  if ((!me || me.unmatched) && email && adminStatus().is_developer) me = TEST_STUDENT;
   const nameInput = document.getElementById('userName');
   const pwInput = document.getElementById('userPassword');
   const grid = nameInput?.closest('.grid');
@@ -81,6 +86,11 @@ export function setupIndexStudent() {
     bar.classList.toggle('hidden', !enabled || adminView());
     const name = displayName();
     if (!enabled) { showFields(); return; }
+    if (name && me.test) {
+      bar.append(panel(`🧪 테스트 학생 "${name}"(관리자 확인용)으로 보는 중 — 학생과 같은 화면입니다. 신청·성경 체크는 실제로 저장되니 확인한 뒤 지워 주세요.`, [logoutBtn()]));
+      hideFields(name);
+      return;
+    }
     if (name) {
       bar.append(panel(`🎓 ${me.grade}-${me.class || '?'}-${me.number || '?'} ${me.name} (${me.student_no}) 으로 로그인됨 — 이름·비밀번호를 입력하지 않아도 됩니다.`, [logoutBtn()]));
       hideFields(name);
