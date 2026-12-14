@@ -5,11 +5,12 @@ import './compat.js';
 import { whenReady } from './rtdb.js';
 import { loadAdminStatus, clearStaleAdminFlags, setupIndexAdmin, setupCleaningAdmin } from './admin.js';
 import { loadStudentStatus, setupIndexStudent } from './student.js';
+import { setupNotesTable } from './notes-table.js';
 
 whenReady();
 await Promise.all([loadAdminStatus(), loadStudentStatus()]);
 clearStaleAdminFlags();
 
 const page = document.documentElement.dataset.page;
-if (page === 'index') { setupIndexAdmin(); setupIndexStudent(); }
+if (page === 'index') { setupIndexAdmin(); setupIndexStudent(); setupNotesTable(); }
 if (page === 'cleaning') setupCleaningAdmin();
