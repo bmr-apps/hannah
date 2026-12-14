@@ -360,6 +360,55 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
     await setSetting('bibleOnlyRoster', rows.map(({ grade, class: c, number, name }) => ({ grade, class: c, number, name })));
   }
 
+  // 9학년(성경읽기 전용) 명단 직접 올리기: 전학생이나 반 편성이 바뀐 경우를 위해. 파일의 학생으로 9학년 명단을 바꾼다.
+  const g9 = el('div', 'mt-4 pt-3 border-t border-gray-300');
+  g9.append(el('h4', 'font-bold text-sm mb-1', '🇵🇭 9학년(성경읽기 전용) 명단 직접 올리기'));
+  g9.append(el('p', 'text-xs text-gray-600 mb-2',
+    '보통은 새 학년도 명단을 올릴 때 8학년이 자동으로 옮겨지므로 필요 없습니다. 전학생이 있거나 반 편성이 바뀌었을 때만 쓰세요. ' +
+    '엑셀 형식은 화·목 명단과 같습니다(학년·반·번호·이름·성별·학번). 학년 칸과 상관없이 모두 9학년으로 저장되고, 지금 9학년 명단은 이 파일로 바뀝니다.'));
+  const g9Input = el('input', 'text-sm');
+  g9Input.type = 'file';
+  g9Input.accept = '.xlsx,.xls,.csv';
+  g9Input.id = 'hannahGrade9File';
+  const g9Status = el('p', 'text-sm mt-1');
+  const g9List = el('details', 'mt-1 text-xs text-gray-600');
+  g9.append(g9Input, g9Status, g9List);
+  box.append(g9);
+  onValue(ref(null, 'hannahSettings/bibleOnlyRoster'), (snap) => {
+    const list = Object.values(snap.val() ?? {}).filter(Boolean);
+    g9List.replaceChildren(el('summary', 'cursor-pointer text-blue-700', `지금 9학년 명단 ${list.length}명 보기`),
+      el('p', 'mt-1', list.map((x) => `9-${x.class || '?'}-${x.number || '?'} ${x.name}`).join(', ') || '없음'));
+  });
+  g9Input.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const XLSX = await loadXlsx();
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      const header = (rows[0] || []).map((h) => String(h).replace(/\s/g, ''));
+      const col = header.findIndex((h) => h.includes('학번'));
+      if (col < 0) { g9Status.textContent = '⚠️ "학번" 열이 없습니다. 학년·반·번호·이름·성별·학번 순서로 만들어 주세요.'; return; }
+      const list = [];
+      for (const r of rows.slice(1)) {
+        const raw = r[col];
+        const no = typeof raw === 'number' ? String(Math.trunc(raw)) : String(raw ?? '').trim();
+        const name = String(r[3] ?? '').trim();
+        if (!/^\d{2,10}$/.test(no) || !name) continue;
+        list.push({ student_no: no, grade: BIBLE_ONLY_GRADE, class: String(r[1] ?? '').trim(), number: String(r[2] ?? '').trim(), name });
+      }
+      if (!list.length) { g9Status.textContent = '⚠️ 읽을 수 있는 학생(학번·이름)이 없습니다.'; return; }
+      if (!confirm(`9학년(성경읽기 전용) 명단을 이 파일의 ${list.length}명으로 바꿀까요?`)) { g9Status.textContent = '취소했습니다.'; return; }
+      await setBibleOnly(list);
+      g9Status.textContent = `✅ 9학년 ${list.length}명을 저장했습니다.`;
+      setTimeout(refreshStats, 1000);
+    } catch (err) {
+      g9Status.textContent = '❌ 저장하지 못했습니다: ' + (err?.message ?? err);
+    } finally {
+      g9Input.value = '';
+    }
+  });
+
   // 명단 엑셀을 올릴 때 같은 파일에서 학번 열을 읽어 연결표에 넣는다(원래 명단 저장은 원래 코드가 그대로 함)
   const rosterInput = document.getElementById('rosterFileInput');
   const status = el('p', 'text-sm mt-1');
