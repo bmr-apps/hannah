@@ -10,7 +10,7 @@
 import { onValue, ref, set } from './rtdb.js';
 import { renderSimplePixelGrid, getAccessoryIconSvg } from './charles/charles-pixel.js';
 import { SHOP } from './charles/shop-items.js';
-import { SEASON_PIXELS, SEASON_LAYER, seasonRects, seasonIconSvg } from './charles/season-items.js';
+import { SEASON_PIXELS, SEASON_LAYER, SEASON_ITEM_LAYER, seasonRects, seasonIconSvg } from './charles/season-items.js';
 
 // 달란트(자동 계산, 저장하지 않음):
 //   1장 이상 읽은 날 하루마다 1 · 연속으로 읽은 날이 3일째·6일째…마다 1 · 7일째·14일째…마다 2 · 한 권을 다 읽을 때마다 1
@@ -117,8 +117,9 @@ function sheep(stage, eq) {
 function charlesMarkup(stage, equipped) {
   let markup = renderSimplePixelGrid(stage, 9, 'charles-static', equipped);
   for (const [slot, id] of Object.entries(equipped)) {
-    if (!SEASON_PIXELS[id] || !SEASON_LAYER[slot]) continue;
-    markup = markup.replace(new RegExp(`(<g class="${SEASON_LAYER[slot]}"[^>]*>)`), `$1${seasonRects(id, 9)}`);
+    const layer = SEASON_ITEM_LAYER[id] || SEASON_LAYER[slot];
+    if (!SEASON_PIXELS[id] || !layer) continue;
+    markup = markup.replace(new RegExp(`(<g class="${layer}"[^>]*>)`), `$1${seasonRects(id, 9)}`);
   }
   return markup;
 }

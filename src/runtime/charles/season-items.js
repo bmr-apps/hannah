@@ -249,9 +249,13 @@ const MORE = {
       '...rr...', '..rrrr..', '.rrryrr.', 'rryyyyrr', '.rrryrr.', '..rrrr..', '...rr...', '....t...', '...t....', '....t...',
     ]),
   ],
-  spring_bee: sprite(1, 7, { w: '#e0f2fe', y: '#facc15', k: '#18181b' }, [
-    '..ww.ww.', '..wwwww.', '.ykykykk', 'ykykykyk', '.ykykyk.', '..k..k..',
-  ]),
+  // 꿀벌: 테두리가 있는 투명한 날개 두 장 + 줄무늬 몸통
+  spring_bee: [
+    ...sprite(0, 6, { o: '#64748b', w: '#e0f2fe', W: '#ffffff', k: '#18181b', y: '#facc15', e: '#ffffff' }, [
+      '...ooo.ooo..', '..oWwwoWwwo.', '..owwwowwwo.', '...ooo.ooo..', '.kkyykyyky..', 'kekyykyykyyk', 'kkkyykyykyy.', '.kkyykyyky..',
+    ]),
+    [6.5, 7.5, '#cbd5e1', 0.5], [7.5, 8.5, '#cbd5e1', 0.5], [6.5, 9.5, '#cbd5e1', 0.5], // 날갯짓 선
+  ],
   spring_chick: sprite(1, 12.5, { y: '#fde047', Y: '#facc15', k: '#18181b', o: '#f97316' }, [
     '...yyyy...', '..yyyyyy..', '.oykyyyy..', 'ooyyyyyyy.', '.yyyyYYyyy', '.yyyyYYYyy', '.yyyyyyyyy',
     '..yyyyyyy.', '...yyyyy..', '....o.o...', '...oo.oo..',
@@ -374,10 +378,12 @@ const MORE = {
     '....AAaAA.....', '...AAAaaAA....', '..AAAAaaaAA...', '.AAAAAddaaAA..', 'AAAAAdddaaaAA.', 'AAAAddddaaaaAA',
     'AAAdddddaaaaaA', 'AAddddddaaaaaA', 'gggggggggggggg',
   ]),
-  school_bible_medal: sprite(9.5, 10.5, { r: '#dc2626', b: '#2563eb', g: '#ca8a04', G: '#facc15', y: '#fef08a' }, [
-    'rr......rr', '.rr....rr.', '..rr..rr..', '...rbbr...', '....rb....', '...gggg...', '..gGGGGg..',
-    '.gGgyyGGg.', '.gGyyyyGg.', '.gGGyyGGg.', '..gGGGGg..', '...gggg...',
+  // 성경 완독 메달: 얼굴을 가리지 않도록 몸 오른쪽 아래 가장자리에 핀으로 단 작은 메달
+  school_bible_medal: sprite(14.5, 11.5, { r: '#dc2626', b: '#2563eb', g: '#a16207', G: '#facc15', y: '#fef08a' }, [
+    '.rbbr..', '.rbbr..', '..rb...', '.ggggg.', 'gGGGGGg', 'gGyyyGg', 'gGyyyGg', 'gGGGGGg', '.ggggg.',
   ]),
 };
 Object.assign(SEASON_PIXELS, MORE);
 SEASON_LAYER.neck = 'layer-neck';
+// 아이템별로 층을 바꿀 때: 메달은 손에 든 소품에 가리지 않도록 맨 위 층에 그린다
+export const SEASON_ITEM_LAYER = { school_bible_medal: 'layer-banner' };
