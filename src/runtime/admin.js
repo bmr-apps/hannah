@@ -163,8 +163,14 @@ export function setupCleaningAdmin() {
 // ── 관리자 도구: 관리자 계정 관리 · Firebase 데이터 가져오기 ──────────────
 function setupAdminTools(host) {
   if (!host) return;
-  const wrap = el('div', 'mt-8 border-t pt-6 space-y-6');
+  // 관리자 대시보드 버튼 줄 끝에 "⚙️ admin" 버튼을 두고, 앱 설정(관리자 계정·데이터 가져오기·학생 구글 로그인)은
+  // 다른 관리 패널처럼 그 버튼을 눌렀을 때만 펼친다 — 선생님이 실수로 누르지 않도록 평소에는 접어 둔다.
+  const wrap = el('div', 'mb-6 p-4 bg-gray-100 border-2 border-gray-400 rounded-lg space-y-6 hidden');
   wrap.id = 'hannahAdminTools';
+  const head = el('div');
+  head.append(el('h3', 'text-lg font-bold text-gray-800', '⚙️ admin — 앱 설정'));
+  head.append(el('p', 'text-sm text-red-600 mt-1', '학생과 모든 선생님에게 영향을 주는 설정입니다. 꼭 필요할 때만 바꿔 주세요.'));
+  wrap.append(head);
 
   // 관리자 계정
   const accounts = el('section', 'bg-gray-50 p-4 rounded');
@@ -280,7 +286,29 @@ function setupAdminTools(host) {
   });
 
   wrap.append(accounts, imp);
-  host.append(wrap);
+  const grid = host.querySelector('.grid');
+  if (grid) {
+    grid.after(wrap);
+    const btn = el('button', 'px-2 py-2 bg-gray-800 text-white rounded hover:bg-gray-900', '⚙️ admin');
+    btn.type = 'button'; btn.id = 'hannahAdminToolsBtn';
+    grid.append(btn);
+    btn.addEventListener('click', () => {
+      // 원래 관리 패널들은 닫고 이 패널만 열고 닫는다(원래 버튼들과 같은 동작)
+      for (const b of grid.querySelectorAll('button[id]')) {
+        if (b === btn) continue;
+        const panelId = b.id.replace(/Btn$/, 'Panel');
+        document.getElementById(panelId)?.classList.add('hidden');
+      }
+      wrap.classList.toggle('hidden');
+      try { if (!wrap.classList.contains('hidden')) globalThis.hannahStorage?.session.removeItem('adminLastPanel'); } catch { /* 무시 */ }
+    });
+    // 원래 버튼을 누르면 이 패널은 닫는다
+    for (const b of grid.querySelectorAll('button[id]')) {
+      if (b !== btn) b.addEventListener('click', () => wrap.classList.add('hidden'));
+    }
+  } else {
+    host.append(wrap);
+  }
   whenReady().then(() => setupStudentAdmin(wrap, {
     loadXlsx,
     setSetting: (key, value) => rtdbSet(['hannahSettings', key], value),
