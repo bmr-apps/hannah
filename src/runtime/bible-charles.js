@@ -16,6 +16,9 @@ import { SHOP } from './charles/shop-items.js';
 // 쓴 달란트 = 산 아이템 값의 합. 산 아이템과 입은 아이템만 bibleReading/<이름>/charles 에 저장한다.
 const BOOK_CHAPTERS = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,
   28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
+// 새 출발: 이 날짜부터 읽은 기록만 달란트·찰스 단계에 센다(그 전 기록은 성경읽기 현황에만 남음).
+// 관리자 확인용 테스트 학생("테스트")은 날짜와 상관없이 모두 센다.
+export const START = '2027-03-01';
 const ITEMS = Object.fromEntries(SHOP.flatMap((g) => g.items.map((i) => [i.id, i])));
 const TREE = { stage: 5, topper: 'star', garland: 'warm', pot: 'gifts',
   slots: ['red_ball', 'gold_ball', 'candy_cane', 'sock', 'gold_bell', 'gingerbread', 'red_ball', 'mini_charles'] };
@@ -46,7 +49,7 @@ export function dailyCounts(books) {
   return counts;
 }
 
-export function talentsFrom(books, counts) {
+export function talentsFrom(books, counts, start = '') {
   const days = Object.keys(counts).filter((d) => counts[d] > 0).sort();
   let perDay = days.length, streak = 0, streakBonus = 0, prev = null;
   for (const d of days) {
@@ -60,7 +63,11 @@ export function talentsFrom(books, counts) {
   const entries = Array.isArray(books) ? books.map((v, i) => [i, v]) : Object.entries(books ?? {});
   for (const [idx, chapters] of entries) {
     const need = BOOK_CHAPTERS[Number(idx)];
-    if (need && vals(chapters).filter(Boolean).length >= need) bookBonus += 1;
+    const dates = vals(chapters).filter(Boolean);
+    if (!need || dates.length < need) continue;
+    // 시작일 이후에 마지막 장을 읽어 끝낸 권만 센다
+    const last = dates.filter((x) => typeof x === 'string').sort().pop() ?? '';
+    if (last >= start) bookBonus += 1;
   }
   return { perDay, streakBonus, bookBonus, total: perDay + streakBonus + bookBonus };
 }
@@ -159,7 +166,7 @@ export function setupBibleCharles() {
   function shopPanel(balance) {
     const box = el('div', 'mt-4 pt-4 border-t border-green-200 space-y-4');
     box.append(el('p', 'text-xs text-gray-600',
-      '달란트 받는 법: 1장 이상 읽은 날마다 1 · 연속으로 읽어 3일째가 될 때마다 1 · 7일째가 될 때마다 2 · 한 권을 다 읽을 때마다 1'));
+      '달란트 받는 법(2027년 3월 1일부터 읽은 기록): 1장 이상 읽은 날마다 1 · 연속으로 읽어 3일째가 될 때마다 1 · 7일째가 될 때마다 2 · 한 권을 다 읽을 때마다 1'));
     for (const g of SHOP) {
       const sec = el('div');
       sec.append(el('h4', 'text-sm font-bold text-green-900 mb-2', g.group));
@@ -196,14 +203,16 @@ export function setupBibleCharles() {
 
   function render() {
     if (!user) { card.replaceChildren(); return; }
-    const counts = dailyCounts(books);
+    const allCounts = dailyCounts(books);
+    const start = user === '테스트' ? '' : START;
+    const counts = Object.fromEntries(Object.entries(allCounts).filter(([d]) => d >= start));
     const today = dayStr(new Date());
     const stage = stageFrom(counts, today);
     const info = STAGES[stage];
-    const todayRead = counts[today] || 0;
-    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    const todayRead = allCounts[today] || 0;
+    const total = Object.values(allCounts).reduce((a, b) => a + b, 0);
     const f = forecast(stage, todayRead);
-    const t = talentsFrom(books, counts);
+    const t = talentsFrom(books, counts, start);
     const balance = t.total - spent();
 
     const top = el('div', 'flex flex-wrap sm:flex-nowrap items-center gap-4');
@@ -220,7 +229,8 @@ export function setupBibleCharles() {
     shopBtn.type = 'button';
     shopBtn.addEventListener('click', () => { shopOpen = !shopOpen; render(); });
     money.append(shopBtn);
-    text.append(title, bubble, stats, tip, money);
+    text.append(title, bubble, stats, ...(today >= start ? [tip] : []), money);
+    if (today < start) text.append(el('div', 'text-xs text-gray-500', '🗓️ 2027년 3월 1일부터 읽은 기록으로 찰스가 자라고 달란트가 쌓여요. 그 전 기록은 성경읽기 현황에만 남아요.'));
     top.append(sheep(stage, mine.eq), text);
     card.replaceChildren(top);
     if (shopOpen) card.append(shopPanel(balance));
