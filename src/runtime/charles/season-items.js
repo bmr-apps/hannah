@@ -387,3 +387,54 @@ Object.assign(SEASON_PIXELS, MORE);
 SEASON_LAYER.neck = 'layer-neck';
 // 아이템별로 층을 바꿀 때: 메달은 손에 든 소품에 가리지 않도록 맨 위 층에 그린다
 export const SEASON_ITEM_LAYER = { school_bible_medal: 'layer-banner' };
+
+// ── 겨울 추가 아이템 ───────────────────────────────────────────────
+Object.assign(SEASON_PIXELS, {
+  winter_beanie: sprite(6.5, 0, { r: '#1d4ed8', R: '#60a5fa', w: '#f8fafc', W: '#cbd5e1' }, [
+    '..........www...........',
+    '.........wwWww..........',
+    '..........www...........',
+    '.......rrrrrrrrrr.......',
+    '.....rrrrrrrrrrrrrr.....',
+    '....rrRrrrRrrrRrrrRrr...',
+    '...rrrRRrrRRrrRRrrRRrr..',
+    '...rrrrrrrrrrrrrrrrrrr..',
+    '..wwwwwwwwwwwwwwwwwwwww.',
+    '..wWwWwWwWwWwWwWwWwWwWw.',
+    '..wwwwwwwwwwwwwwwwwwwww.',
+  ]),
+  winter_fish_bread: sprite(15, 10, { w: '#e5e7eb', p: '#fde68a', P: '#d6b56a', b: '#b45309', B: '#78350f' }, [
+    '..w....w..', '.w....w...', 'pppppppppp', 'pPppppppPp', 'pbbbbbbbBp', 'pbBbbbbbbp', 'pbbbbbbbBp',
+    'pppppppppp', 'pPppppppPp', 'pppppppppp',
+  ]),
+  winter_snowball: disc(17.5, 13.5, 2.2, (x, y, d) => (d > 1.7 ? '#bae6fd' : (x < 17 && y < 13 ? '#ffffff' : '#f0f9ff'))),
+  winter_sled: sprite(0, 12.5, { r: '#dc2626', R: '#f87171', y: '#facc15', k: '#57534e' }, [
+    'r.............', 'rr............', 'rrrrrrrrrrrrrr', 'rRRyRRRRyRRRRr', 'rrrrrrrrrrrrrr', '.k...k...k..k.', '.k...k...k..k.',
+    'kkkkkkkkkkkkkk', '.............k',
+  ], 0.6),
+  winter_penguin: sprite(0.5, 11, { k: '#1f2937', w: '#ffffff', o: '#f97316', p: '#f9a8d4' }, [
+    '...kkkk...', '..kkkkkk..', '..kwkkwk..', '..kwwwwk..', '..kwoowk..', '.kkwwwwkk.', 'kkkwwwwkkk',
+    'kkpwwwwpkk', '.kkwwwwkk.', '.kkwwwwkk.', '..kwwwwk..', '..kkkkkk..', '..oo..oo..',
+  ]),
+  winter_wreath: [
+    ...disc(3, 11.5, 2.6, (x, y, d) => (d < 1.3 ? null : ((Math.round(x * 2) + Math.round(y * 2)) % 5 === 0 ? '#dc2626' : (d > 2.1 ? '#15803d' : '#22c55e')))).filter((p) => p[2]),
+    ...sprite(2, 13.5, { r: '#ef4444', R: '#b91c1c' }, ['rr..rr', 'rrRRrr', '..rr..', '.r..r.']),
+  ],
+  winter_ice_rink: [
+    ...groundBand(['#e0f2fe', '#bae6fd', '#e0f2fe', '#7dd3fc', '#bae6fd']),
+    ...line(3, 18.5, 7, 18, '#ffffff'), ...line(13, 19.5, 18, 18.5, '#ffffff'),
+  ],
+  winter_aurora: (() => {
+    const px = [];
+    const bands = [['#86efac', 0], ['#5eead4', 1], ['#a5b4fc', 2], ['#c4b5fd', 3]];
+    for (let x = -0.5; x < 24; x += 0.5) {
+      for (const [c, k] of bands) {
+        const y = Math.round((1 + k * 1.2 + Math.sin(x * 0.45 + k) * 1.3) * 2) / 2;
+        px.push([x, y, c, 0.5], [x, y + 0.5, c, 0.5]);
+      }
+    }
+    return px;
+  })(),
+});
+ICON_CROP.winter_ice_rink = [0, 8];
+ICON_CROP.winter_aurora = [0, 10];

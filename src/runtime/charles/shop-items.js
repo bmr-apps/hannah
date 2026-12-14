@@ -516,6 +516,62 @@ export const SHOP = [
         "name": "나만의 크리스마스 트리",
         "price": 15,
         "desc": "성경 통독으로 키우고 친구 응원으로 직접 꾸민 세상에 단 하나뿐인 나만의 크리스마스 트리"
+      },
+      {
+        "id": "winter_beanie",
+        "slot": "head",
+        "name": "방울 털 비니",
+        "price": 7,
+        "desc": "하얀 방울이 달린 파란 털 비니"
+      },
+      {
+        "id": "winter_fish_bread",
+        "slot": "hold",
+        "name": "붕어빵 봉지",
+        "price": 7,
+        "desc": "김이 모락모락 나는 따끈한 붕어빵"
+      },
+      {
+        "id": "winter_snowball",
+        "slot": "hold",
+        "name": "눈덩이",
+        "price": 5,
+        "desc": "뭉쳐 놓은 동글동글 눈덩이"
+      },
+      {
+        "id": "winter_sled",
+        "slot": "side",
+        "name": "빨간 썰매",
+        "price": 10,
+        "desc": "눈 언덕을 씽씽 달리는 썰매"
+      },
+      {
+        "id": "winter_penguin",
+        "slot": "side",
+        "name": "아기 펭귄",
+        "price": 9,
+        "desc": "찰스와 친구가 된 아기 펭귄"
+      },
+      {
+        "id": "winter_wreath",
+        "slot": "side",
+        "name": "성탄 리스",
+        "price": 9,
+        "desc": "빨간 열매와 리본이 달린 성탄 리스"
+      },
+      {
+        "id": "winter_ice_rink",
+        "slot": "grass",
+        "name": "꽁꽁 얼음판",
+        "price": 10,
+        "desc": "반짝반짝 미끄러운 얼음판"
+      },
+      {
+        "id": "winter_aurora",
+        "slot": "back",
+        "name": "겨울밤 오로라",
+        "price": 15,
+        "desc": "하늘에 일렁이는 초록·보라 오로라"
       }
     ]
   },
