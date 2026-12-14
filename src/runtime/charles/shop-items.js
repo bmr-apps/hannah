@@ -123,6 +123,13 @@ export const SHOP = [
         "name": "줄무늬 우산",
         "price": 9,
         "desc": "햇볕도 비도 막아 주는 줄무늬 우산"
+      },
+      {
+        "id": "summer_sunglasses",
+        "slot": "glasses",
+        "name": "멋쟁이 선글라스",
+        "price": 6,
+        "desc": "여름 햇살도 끄떡없는 까만 선글라스"
       }
     ]
   },

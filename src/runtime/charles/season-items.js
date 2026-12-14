@@ -114,7 +114,22 @@ function umbrella() {
   return px;
 }
 
+function sunglasses() {
+  const px = [];
+  const lens = (x0) => {
+    // 안경테 안쪽까지 꽉 찬 검은 렌즈 (킷 안경과 같은 자리: 왼쪽 x 6~10, 오른쪽 x 11~15, y 9~11)
+    px.push([x0 + 1, 9, '#111111', 3, 1], [x0, 10, '#111111', 5, 1], [x0 + 1, 11, '#111111', 3, 1]);
+    px.push([x0 + 1, 9.5, '#374151', 3, 0.5], [x0 + 0.5, 10, '#1f2937', 4, 1]);
+    px.push([x0 + 1.25, 9.75, '#e5e7eb', 0.5]); // 반짝
+  };
+  lens(6);
+  lens(11);
+  px.push([10, 9.5, '#111111', 1.5, 0.5]); // 브리지
+  return px;
+}
+
 export const SEASON_PIXELS = {
+  summer_sunglasses: sunglasses(),
   spring_cherry_tree: blobTree({ leaf: '#f9a8d4', dark: '#ec4899', light: '#fdf2f8', trunk: '#7c4a2d', trunkLight: '#9a6440', fall: '#fbcfe8' }),
   spring_flower_field: flowerField(),
   spring_butterfly: butterflies(),
@@ -125,7 +140,7 @@ export const SEASON_PIXELS = {
 };
 
 // 찰스 그림 안에서 그려질 층(킷 SVG 의 <g class="layer-…">)
-export const SEASON_LAYER = { back: 'layer-back', grass: 'layer-grass', side: 'layer-side', hold: 'layer-hold', head: 'layer-head' };
+export const SEASON_LAYER = { glasses: 'layer-glasses', back: 'layer-back', grass: 'layer-grass', side: 'layer-side', hold: 'layer-hold', head: 'layer-head' };
 
 const toRects = (px, scale) => px.map(([x, y, c, w = 1, h = w]) =>
   `<rect x="${x * scale}" y="${y * scale}" width="${w * scale}" height="${h * scale}" fill="${c}" />`).join('');
