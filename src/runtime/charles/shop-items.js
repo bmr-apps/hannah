@@ -28,7 +28,7 @@ export const SHOP = [
     ]
   },
   {
-    "group": "악기",
+    "group": "악기·찬양",
     "items": [
       {
         "id": "hold_worship_mic",
@@ -71,6 +71,32 @@ export const SHOP = [
         "name": "워십 일렉 기타",
         "price": 12,
         "desc": "살아계신 주를 힘차게 찬양하는 날렵하고 귀여운 캔디 레드 워십 일렉 기타"
+      },
+      {
+        "id": "back_melody_aura",
+        "slot": "back",
+        "name": "찬양의 멜로디 음표 아우라",
+        "price": 20,
+        "desc": "찬양 소리가 퍼지듯 찰스 주위를 감싸는 알록달록 음표"
+      }
+    ]
+  },
+  {
+    "group": "📖 말씀 소품",
+    "items": [
+      {
+        "id": "hold_five_loaves",
+        "slot": "hold",
+        "name": "오병이어 바구니",
+        "price": 5,
+        "desc": "떡 다섯 개와 물고기 두 마리가 담긴 나눔의 바구니"
+      },
+      {
+        "id": "side_honey_jar",
+        "slot": "side",
+        "name": "달콤한 꿀단지",
+        "price": 5,
+        "desc": "말씀은 꿀보다 달아요(시편 119:103)"
       }
     ]
   },
@@ -401,6 +427,27 @@ export const SHOP = [
         "name": "떨어지는 낙엽",
         "price": 12,
         "desc": "찰스 주위로 떨어지는 단풍잎"
+      },
+      {
+        "id": "hold_autumn_lantern",
+        "slot": "hold",
+        "name": "가을밤 랜턴",
+        "price": 7,
+        "desc": "어두운 가을밤을 은은하게 비추는 따뜻한 랜턴"
+      },
+      {
+        "id": "hold_apple_basket",
+        "slot": "hold",
+        "name": "꿀사과 바구니",
+        "price": 8,
+        "desc": "가을 수확의 기쁨을 담은 달콤한 꿀사과 바구니"
+      },
+      {
+        "id": "side_autumn_pumpkin",
+        "slot": "side",
+        "name": "탐스러운 가을 단호박",
+        "price": 6,
+        "desc": "찰스 곁에 놓인 둥글둥글한 가을 단호박"
       }
     ]
   },
