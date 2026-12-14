@@ -124,6 +124,13 @@ function el(tag, cls, text) {
 //  · 보낸 쪽: bibleReading/<보낸 사람>/cheered/<받은 사람> = 날짜     (오늘 보냈는지·이미 응원한 친구인지 확인용)
 const kstDay = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 const CHEER_KEEP_DAYS = 7;
+// 학기마다 "이미 응원한 친구" 기록을 새로 시작한다: 1학기 3월 1일, 2학기 9월 1일부터.
+export function termStart(day = kstDay()) {
+  const [y, m] = day.split('-').map(Number);
+  if (m >= 9) return `${y}-09-01`;
+  if (m >= 3) return `${y}-03-01`;
+  return `${y - 1}-09-01`;
+}
 
 function equippedFrom(v) {
   const inv = (Array.isArray(v?.inv) ? v.inv : Object.values(v?.inv ?? {})).filter((id) => ITEMS[id]);
@@ -159,7 +166,10 @@ export function setupBibleCharles() {
     const counts = Object.fromEntries(Object.entries(dailyCounts(books)).filter(([d]) => d >= (key === '테스트' ? '' : START)));
     return stageFrom(counts);
   }
-  const myCheered = () => allReading[user]?.cheered ?? {};
+  const myCheered = () => {
+    const from = termStart();
+    return Object.fromEntries(Object.entries(allReading[user]?.cheered ?? {}).filter(([, d]) => typeof d === 'string' && d >= from));
+  };
   const cheeredToday = () => Object.values(myCheered()).includes(kstDay());
   async function cheer(target, label) {
     if (cheeredToday()) { alert('응원은 하루에 한 번만 보낼 수 있어요. 내일 또 응원해 주세요! 🐑'); return; }
@@ -193,10 +203,15 @@ export function setupBibleCharles() {
       head.append(fold);
     }
     const parts = [head];
+    // 지난 학기 응원 기록은 본인이 볼 때 정리
+    const from = termStart();
+    for (const [k, d] of Object.entries(allReading[user]?.cheered ?? {})) {
+      if (!(typeof d === 'string' && d >= from)) set(ref(null, `bibleReading/${user}/cheered/${k}`), null).catch(() => {});
+    }
     if (flashText) parts.push(el('div', 'mt-2 text-sm font-bold text-green-700', flashText));
     else if (openGroup) parts.push(el('div', 'mt-2 text-xs text-gray-500', cheeredToday()
       ? '오늘 응원을 이미 보냈어요. 내일 또 다른 친구를 응원할 수 있어요 🐑'
-      : '어느 반 친구든 하루에 한 명에게 응원을 보낼 수 있어요. 같은 친구에게는 한 번만, 누가 보냈는지는 비밀이고 받은 횟수는 그 친구만 볼 수 있어요.'));
+      : '어느 반 친구든 하루에 한 명에게 응원을 보낼 수 있어요. 같은 친구에게는 한 학기에 한 번만, 누가 보냈는지는 비밀이고 받은 횟수는 그 친구만 볼 수 있어요.'));
     if (openGroup) {
       const members = roster.filter((st) => groupOf(st) === openGroup)
         .sort((a, b) => Number(a.number) - Number(b.number));
