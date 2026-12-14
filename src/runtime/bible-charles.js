@@ -186,6 +186,12 @@ export function setupBibleCharles() {
       b.addEventListener('click', () => { openGroup = openGroup === g ? null : g; renderClass(); });
       head.append(b);
     }
+    if (openGroup) {
+      const fold = el('button', 'px-3 py-1 text-sm font-bold rounded-full border bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200', '▲ 접기');
+      fold.type = 'button';
+      fold.addEventListener('click', () => { openGroup = null; renderClass(); });
+      head.append(fold);
+    }
     const parts = [head];
     if (flashText) parts.push(el('div', 'mt-2 text-sm font-bold text-green-700', flashText));
     else if (openGroup) parts.push(el('div', 'mt-2 text-xs text-gray-500', cheeredToday()
