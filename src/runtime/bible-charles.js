@@ -161,6 +161,8 @@ export function seasonState(group, day = kstDay()) {
   const seasonYear = m === 1 ? y - 1 : y;
   return { always: false, open, months, parity: seasonYear % 2 };
 }
+// 졸업 학사모: 졸업 학년(9학년)이 11월부터, 성경 완독 메달을 받은 뒤에만 살 수 있다
+export const GRADUATING_GRADE = '9';
 const onSaleThisYear = (index, parity) => index % 2 === parity; // 짝수 해: 0·2·4…번째, 홀수 해: 1·3·5…번째
 
 export function setupBibleCharles() {
@@ -345,7 +347,20 @@ export function setupBibleCharles() {
         info.append(el('div', 'text-xs font-bold text-gray-800 break-words', item.name));
         const btn = el('button', 'mt-1 px-2 py-0.5 text-xs font-bold rounded');
         btn.type = 'button';
-        if (!owned && item.reward === 'bible') {
+        if (!owned && item.reward === 'graduation') {
+          const grade = (welcome.textContent.match(/^(\d)/) || [])[1];
+          const month = Number(kstDay().slice(5, 7));
+          const ready = (grade === GRADUATING_GRADE && month >= 11 && mine.inv.includes('school_bible_medal')) || isTester;
+          if (!ready) {
+            btn.textContent = '🔒 9학년 11월부터 · 완독 메달 필요';
+            btn.className += ' bg-gray-200 text-gray-500';
+            btn.disabled = true;
+          } else {
+            btn.textContent = `🪙 ${item.price}`;
+            btn.className += balance >= item.price ? ' bg-yellow-400 text-yellow-900 hover:bg-yellow-300' : ' bg-gray-200 text-gray-500';
+            btn.addEventListener('click', () => buy(item, balance));
+          }
+        } else if (!owned && item.reward === 'bible') {
           // 성경 완독 메달: 사는 것이 아니라 66권을 다 읽으면(새 출발 날짜 이후) 받는다
           btn.textContent = earnedMedal ? '🎉 받기' : '🔒 66권 완독하면';
           btn.className += earnedMedal ? ' bg-yellow-400 text-yellow-900 hover:bg-yellow-300' : ' bg-gray-200 text-gray-500';

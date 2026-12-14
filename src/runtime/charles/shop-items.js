@@ -583,7 +583,8 @@ export const SHOP = [
         "slot": "head",
         "name": "졸업 학사모",
         "price": 10,
-        "desc": "졸업을 축하하는 학사모"
+        "desc": "졸업을 앞둔 9학년이 성경 완독 메달을 받은 뒤(11월부터) 살 수 있는 학사모",
+        "reward": "graduation"
       },
       {
         "id": "school_sports_flag",
