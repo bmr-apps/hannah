@@ -10,6 +10,7 @@
 import { onValue, ref, set } from './rtdb.js';
 import { renderSimplePixelGrid, getAccessoryIconSvg } from './charles/charles-pixel.js';
 import { SHOP } from './charles/shop-items.js';
+import { SEASON_PIXELS, SEASON_LAYER, seasonRects, seasonIconSvg } from './charles/season-items.js';
 
 // 달란트(자동 계산, 저장하지 않음):
 //   1장 이상 읽은 날 하루마다 1 · 연속으로 읽은 날이 3일째·6일째…마다 1 · 7일째·14일째…마다 2 · 한 권을 다 읽을 때마다 1
@@ -110,7 +111,16 @@ function svgFrom(markup, cls) {
 function sheep(stage, eq) {
   const equipped = { ...eq };
   if (equipped.back === 'back_my_christmas_tree') equipped._treeConfig = TREE;
-  return svgFrom(renderSimplePixelGrid(stage, 9, 'charles-static', equipped), 'w-36 h-auto shrink-0');
+  return svgFrom(charlesMarkup(stage, equipped), 'w-36 h-auto shrink-0');
+}
+// 킷 그림에 새 계절 아이템을 같은 층(<g class="layer-…">)에 끼워 넣는다
+function charlesMarkup(stage, equipped) {
+  let markup = renderSimplePixelGrid(stage, 9, 'charles-static', equipped);
+  for (const [slot, id] of Object.entries(equipped)) {
+    if (!SEASON_PIXELS[id] || !SEASON_LAYER[slot]) continue;
+    markup = markup.replace(new RegExp(`(<g class="${SEASON_LAYER[slot]}"[^>]*>)`), `$1${seasonRects(id, 9)}`);
+  }
+  return markup;
 }
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -225,7 +235,7 @@ export function setupBibleCharles() {
         const eq = equippedFrom(allReading[key]?.charles).eq;
         const svgEq = { ...eq };
         if (svgEq.back === 'back_my_christmas_tree') svgEq._treeConfig = TREE;
-        cell.append(svgFrom(renderSimplePixelGrid(stageOf(key), 9, 'charles-static', svgEq), 'w-16 h-auto'));
+        cell.append(svgFrom(charlesMarkup(stageOf(key), svgEq), 'w-16 h-auto'));
         cell.append(el('div', 'text-xs font-bold text-gray-800 text-center break-words', isMe ? `${st.name} (나)` : st.name));
         if (!isMe) {
           const done = !!myCheered()[key];
@@ -298,7 +308,7 @@ export function setupBibleCharles() {
         const cell = el('div', `flex items-center gap-2 p-2 rounded-lg border ${worn ? 'border-green-500 bg-green-100' : 'border-gray-200 bg-white'}`);
         cell.title = item.desc ?? '';
         const icon = el('div', 'w-12 h-12 shrink-0 flex items-center justify-center bg-gray-50 rounded');
-        icon.append(svgFrom(getAccessoryIconSvg(item.id) || '', 'w-10 h-10'));
+        icon.append(svgFrom(seasonIconSvg(item.id) || getAccessoryIconSvg(item.id) || '', 'w-10 h-10'));
         const info = el('div', 'min-w-0 flex-1');
         info.append(el('div', 'text-xs font-bold text-gray-800 break-words', item.name));
         const btn = el('button', 'mt-1 px-2 py-0.5 text-xs font-bold rounded');
