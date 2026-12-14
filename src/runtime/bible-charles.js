@@ -119,6 +119,18 @@ function el(tag, cls, text) {
   return n;
 }
 
+// 응원 규칙(한국 날짜 기준): 하루에 한 번만, 같은 친구에게는 한 번만, 받는 사람은 누가 보냈는지 모른다.
+//  · 받는 쪽: bibleReading/<받는 사람>/cheers/<날짜>/<무작위 키> = 시각  (보낸 사람 정보 없음)
+//  · 보낸 쪽: bibleReading/<보낸 사람>/cheered/<받은 사람> = 날짜     (오늘 보냈는지·이미 응원한 친구인지 확인용)
+const kstDay = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+const CHEER_KEEP_DAYS = 7;
+
+function equippedFrom(v) {
+  const inv = (Array.isArray(v?.inv) ? v.inv : Object.values(v?.inv ?? {})).filter((id) => ITEMS[id]);
+  const eq = Object.fromEntries(Object.entries(v?.eq ?? {}).filter(([slot, id]) => ITEMS[id]?.slot === slot && inv.includes(id)));
+  return { inv, eq };
+}
+
 export function setupBibleCharles() {
   const dash = document.getElementById('bibleDashboard');
   const welcome = document.getElementById('bibleWelcome');
@@ -128,19 +140,107 @@ export function setupBibleCharles() {
   const card = el('div', 'mb-5 p-4 bg-green-50 border-2 border-green-300 rounded-xl');
   card.id = 'hannahCharlesCard';
   anchor.before(card);
+  const classBox = el('div', 'mb-4 p-3 bg-white border border-blue-100 rounded-xl');
+  classBox.id = 'hannahClassBox';
+  card.before(classBox);
+  let roster = [];
+  let allReading = {};
+  let openGroup = null;
+  onValue(ref(null, 'rosterTueThu'), (snap) => { roster = Object.values(snap.val() ?? {}).filter(Boolean); renderClass(); });
+  onValue(ref(null, 'bibleReading'), (snap) => { allReading = snap.val() ?? {}; if (openGroup) renderClass(); });
+
+  const groupOf = (st) => (String(st.grade) === '6' ? '6학년' : `${st.grade}-${st.class || '?'}`);
+  function groups() {
+    const keys = [...new Set(roster.map(groupOf))];
+    return keys.sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+  }
+  function stageOf(key) {
+    const books = allReading[key]?.books;
+    const counts = Object.fromEntries(Object.entries(dailyCounts(books)).filter(([d]) => d >= (key === '테스트' ? '' : START)));
+    return stageFrom(counts);
+  }
+  const myCheered = () => allReading[user]?.cheered ?? {};
+  const cheeredToday = () => Object.values(myCheered()).includes(kstDay());
+  async function cheer(target, label) {
+    if (cheeredToday()) { alert('응원은 하루에 한 번만 보낼 수 있어요. 내일 또 응원해 주세요! 🐑'); return; }
+    if (myCheered()[target]) { alert('이미 응원한 친구예요. 다른 친구도 응원해 주세요! 🌿'); return; }
+    if (!confirm(`${label}에게 오늘의 응원을 보낼까요? (하루에 한 번, 같은 친구에게는 한 번만 보낼 수 있어요)`)) return;
+    const day = kstDay();
+    const id = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    try {
+      await set(ref(null, `bibleReading/${user}/cheered/${target}`), day);
+      await set(ref(null, `bibleReading/${target}/cheers/${day}/${id}`), Date.now());
+      flash(`${label}에게 응원과 풀을 보냈어요! 누가 보냈는지는 비밀이에요 🤫🌿`);
+    } catch { alert('응원을 보내지 못했습니다. 잠시 뒤 다시 해 주세요.'); }
+  }
+  let flashText = '';
+  function flash(text) { flashText = text; renderClass(); setTimeout(() => { if (flashText === text) { flashText = ''; renderClass(); } }, 2500); }
+
+  function renderClass() {
+    if (!user) { classBox.replaceChildren(); return; }
+    const head = el('div', 'flex flex-wrap items-center gap-2');
+    head.append(el('span', 'text-sm font-bold text-gray-700 mr-1', '🐑 우리 반 친구 응원하기'));
+    for (const g of groups()) {
+      const b = el('button', `px-3 py-1 text-sm font-bold rounded-full border ${openGroup === g ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'}`, g);
+      b.type = 'button';
+      b.addEventListener('click', () => { openGroup = openGroup === g ? null : g; renderClass(); });
+      head.append(b);
+    }
+    const parts = [head];
+    if (flashText) parts.push(el('div', 'mt-2 text-sm font-bold text-green-700', flashText));
+    else if (openGroup) parts.push(el('div', 'mt-2 text-xs text-gray-500', cheeredToday()
+      ? '오늘 응원을 이미 보냈어요. 내일 또 다른 친구를 응원할 수 있어요 🐑'
+      : '하루에 한 친구에게 응원을 보낼 수 있어요. 같은 친구에게는 한 번만, 누가 보냈는지는 비밀이에요.'));
+    if (openGroup) {
+      const members = roster.filter((st) => groupOf(st) === openGroup)
+        .sort((a, b) => Number(a.number) - Number(b.number));
+      const grid = el('div', 'mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2');
+      for (const st of members) {
+        const key = String(st.name);
+        const label = `${st.grade}${st.name}`;
+        const isMe = key === user;
+        const cellCls = isMe ? 'border-green-400 bg-green-50' : 'border-gray-200 bg-white';
+        const cell = el('div', `flex flex-col items-center gap-1 p-2 rounded-lg border ${cellCls}`);
+        const eq = equippedFrom(allReading[key]?.charles).eq;
+        const svgEq = { ...eq };
+        if (svgEq.back === 'back_my_christmas_tree') svgEq._treeConfig = TREE;
+        cell.append(svgFrom(renderSimplePixelGrid(stageOf(key), 9, 'charles-static', svgEq), 'w-16 h-auto'));
+        cell.append(el('div', 'text-xs font-bold text-gray-800 text-center break-words', isMe ? `${st.name} (나)` : st.name));
+        if (!isMe) {
+          const done = !!myCheered()[key];
+          const wait = !done && cheeredToday();
+          const b = el('button', `px-2 py-0.5 text-xs font-bold rounded-full ${done || wait ? 'bg-gray-100 text-gray-500' : 'bg-green-600 text-white hover:bg-green-700'}`, done ? '응원함 ✓' : wait ? '내일 가능' : '응원 🌿');
+          b.type = 'button';
+          b.disabled = done || wait;
+          b.addEventListener('click', () => cheer(key, label));
+          cell.append(b);
+        }
+        grid.append(cell);
+      }
+      if (!members.length) grid.append(el('div', 'col-span-3 text-sm text-gray-500', '명단이 없습니다.'));
+      parts.push(grid);
+    }
+    classBox.replaceChildren(...parts);
+  }
 
   let user = null;
   let unsubs = [];
   let books = null;
-  let mine = { inv: [], eq: {} };
+  let mine = { inv: [], eq: {}, cheers: {} };
   let shopOpen = false;
+  let seenCheerAt = 0;
+  const seenKey = () => `cheerSeen:${user}`;
+  function markSeen(t) {
+    // 다음에 다시 열 때는 "오늘 받은 응원"으로만 보이도록 본 시각을 기억(브라우저 저장소, hannah: 접두어)
+    try { globalThis.hannahStorage?.local.setItem(seenKey(), String(t)); } catch { /* 무시 */ }
+  }
   let talk = 0;
 
   const spent = () => mine.inv.reduce((sum, id) => sum + (ITEMS[id]?.price ?? 0), 0);
 
   async function save(next) {
     const before = mine;
-    mine = next;
+    mine = { ...mine, ...next };
     render();
     try {
       await set(ref(null, `bibleReading/${user}/charles`), { inv: next.inv, eq: next.eq });
@@ -230,6 +330,17 @@ export function setupBibleCharles() {
     shopBtn.addEventListener('click', () => { shopOpen = !shopOpen; render(); });
     money.append(shopBtn);
     text.append(title, bubble, stats, ...(today >= start ? [tip] : []), money);
+    // 받은 응원(오늘)
+    const cheersToday = Object.values(mine.cheers?.[kstDay()] ?? {}).map(Number).filter((t) => t > 0);
+    if (cheersToday.length) {
+      const fresh = cheersToday.filter((t) => t > seenCheerAt);
+      const box = el('div', `text-sm rounded-lg px-3 py-2 ${fresh.length ? 'bg-yellow-100 border border-yellow-300 text-yellow-900 font-bold' : 'bg-white border border-green-200 text-gray-700'}`);
+      box.textContent = fresh.length
+        ? `띵동~ 누군가 응원과 함께 풀을 보냈어요! 🌿 (오늘 받은 응원 ${cheersToday.length}개)`
+        : `💌 오늘 받은 응원 ${cheersToday.length}개`;
+      text.append(box);
+      if (fresh.length) markSeen(Math.max(...fresh));
+    }
     if (today < start) text.append(el('div', 'text-xs text-gray-500', '🗓️ 2027년 3월 1일부터 읽은 기록으로 찰스가 자라고 달란트가 쌓여요. 그 전 기록은 성경읽기 현황에만 남아요.'));
     top.append(sheep(stage, mine.eq), text);
     card.replaceChildren(top);
@@ -245,18 +356,29 @@ export function setupBibleCharles() {
     for (const u of unsubs) u();
     unsubs = [];
     books = null;
-    mine = { inv: [], eq: {} };
+    mine = { inv: [], eq: {}, cheers: {} };
     shopOpen = false;
+    openGroup = null;
+    try { seenCheerAt = Number(globalThis.hannahStorage?.local.getItem(seenKey()) || 0); } catch { seenCheerAt = 0; }
+    renderClass();
     talk = Math.floor(Math.random() * 10);
     render();
     if (!user) return;
     unsubs.push(onValue(ref(null, `bibleReading/${user}/books`), (snap) => { books = snap.val(); render(); }));
     unsubs.push(onValue(ref(null, `bibleReading/${user}/charles`), (snap) => {
-      const v = snap.val() ?? {};
-      const inv = (Array.isArray(v.inv) ? v.inv : Object.values(v.inv ?? {})).filter((id) => ITEMS[id]);
-      const eq = Object.fromEntries(Object.entries(v.eq ?? {}).filter(([slot, id]) => ITEMS[id]?.slot === slot && inv.includes(id)));
-      mine = { inv, eq };
+      mine = { ...mine, ...equippedFrom(snap.val()) };
       render();
+    }));
+    const me = user;
+    unsubs.push(onValue(ref(null, `bibleReading/${user}/cheers`), (snap) => {
+      const cheers = snap.val() ?? {};
+      mine = { ...mine, cheers };
+      render();
+      // 오래된 응원은 받는 사람이 볼 때 정리(최근 7일만 남김)
+      const oldest = kstDay(Date.now() - CHEER_KEEP_DAYS * 864e5);
+      for (const d of Object.keys(cheers)) {
+        if (d < oldest) set(ref(null, `bibleReading/${me}/cheers/${d}`), null).catch(() => {});
+      }
     }));
   }
 

@@ -135,6 +135,7 @@ export function setupIndexStudent() {
     grid.classList.add('hidden');
     hideBibleForm();
     bibleLogout?.classList.add('hidden'); // 성경읽기 로그아웃은 메인 화면 로그아웃 하나로
+    bibleLogout?.parentElement?.nextElementSibling?.classList.add('hidden'); // 성경읽기 비밀번호 칸: 구글 로그인이면 쓰지 않음
     bibleNote.replaceChildren(panel(`🎓 ${me.name} (${me.student_no}) 으로 들어가는 중…`, [], true));
     bibleNote.classList.remove('hidden');
     const tick = () => {
@@ -153,6 +154,7 @@ export function setupIndexStudent() {
     grid.classList.remove('hidden');
     for (const blk of [bibleName?.parentElement, biblePw?.parentElement, bibleBtn, bibleBtnHint]) blk?.classList.remove('hidden');
     bibleLogout?.classList.remove('hidden');
+    bibleLogout?.parentElement?.nextElementSibling?.classList.remove('hidden');
     bibleNote.classList.add('hidden');
   }
   function hideBibleForm() {
