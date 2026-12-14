@@ -180,10 +180,15 @@ export function setupBibleCharles() {
   let roster = [];
   let allReading = {};
   let openGroup = null;
-  onValue(ref(null, 'rosterTueThu'), (snap) => { roster = Object.values(snap.val() ?? {}).filter(Boolean); renderClass(); });
+  let mainRoster = [];
+  let bibleOnly = [];
+  const mergeRoster = () => { roster = [...mainRoster, ...bibleOnly]; renderClass(); };
+  onValue(ref(null, 'rosterTueThu'), (snap) => { mainRoster = Object.values(snap.val() ?? {}).filter(Boolean); mergeRoster(); });
+  // 9학년(성경읽기 전용) 명단: 관리자가 새 학년도 명단을 올릴 때 만들어진다(이름만)
+  onValue(ref(null, 'hannahSettings/bibleOnlyRoster'), (snap) => { bibleOnly = Object.values(snap.val() ?? {}).filter(Boolean); mergeRoster(); });
   onValue(ref(null, 'bibleReading'), (snap) => { allReading = snap.val() ?? {}; if (openGroup) renderClass(); });
 
-  const groupOf = (st) => (String(st.grade) === '6' ? '6학년' : `${st.grade}-${st.class || '?'}`);
+  const groupOf = (st) => (['6', GRADUATING_GRADE].includes(String(st.grade)) ? `${st.grade}학년` : `${st.grade}-${st.class || '?'}`);
   function groups() {
     const keys = [...new Set(roster.map(groupOf))];
     return keys.sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));

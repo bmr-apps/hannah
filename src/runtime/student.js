@@ -30,6 +30,15 @@ export const displayName = () => (me && !me.unmatched ? `${me.grade}${me.name}` 
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+// 성경읽기만 쓰는 학년(9학년은 필리핀에서 생활): 로그인하면 강의실·크롬북 화면을 숨긴다
+export const BIBLE_ONLY_GRADE = '9';
+const bookingBlocks = () => [
+  document.getElementById('calendarCard')?.parentElement,
+  document.getElementById('userTabClassroom')?.parentElement,
+  document.getElementById('userPanelClassroom'),
+  document.getElementById('userPanelChromebook'),
+];
+
 export function setupIndexStudent() {
   if ((!me || me.unmatched) && email && adminStatus().is_developer) me = TEST_STUDENT;
   const nameInput = document.getElementById('userName');
@@ -82,6 +91,7 @@ export function setupIndexStudent() {
   const logoutBtn = () => button('로그아웃', 'bg-white text-violet-700 border border-violet-300', async () => { await signOutHere(); location.reload(); });
 
   function render() {
+    for (const blk of bookingBlocks()) blk?.classList.remove('!hidden');
     bar.replaceChildren();
     bar.classList.toggle('hidden', !enabled || adminView());
     const name = displayName();
@@ -89,6 +99,14 @@ export function setupIndexStudent() {
     if (name && me.test) {
       bar.append(panel(`🧪 테스트 학생 "${name}"(관리자 확인용)으로 보는 중 — 학생과 같은 화면입니다. 신청·성경 체크는 실제로 저장되니 확인한 뒤 지워 주세요.`, [logoutBtn()]));
       hideFields(name);
+      return;
+    }
+    if (name && String(me.grade) === BIBLE_ONLY_GRADE) {
+      // 9학년(필리핀): 성경읽기만 쓴다 — 강의실·크롬북 화면은 숨긴다
+      const go = button('📖 성경읽기', 'bg-violet-600 text-white', () => document.getElementById('biblePageBtn')?.click());
+      bar.append(panel(`🎓 9학년 ${me.name} (${me.student_no}) 으로 로그인됨 — 9학년은 성경읽기만 이용해요.`, [go, logoutBtn()]));
+      hideFields(name);
+      for (const blk of bookingBlocks()) blk?.classList.add('!hidden');
       return;
     }
     if (name) {
@@ -257,7 +275,8 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
   toggleRow.append(toggle, el('span', null, '학생 구글 로그인 사용 (켜면 메인 화면에 "학생 로그인" 버튼이 나타납니다)'));
   const info = el('p', 'text-sm text-gray-600 mb-2',
     '월·수 / 화·목 명단 엑셀에 "학번" 열(학년·반·번호·이름·성별·학번)이 있으면 명단을 올릴 때 학번도 함께 저장됩니다. ' +
-    '학번은 서버에만 보관되고 학생 화면에는 로그인한 본인 정보만 보입니다.');
+    '학번은 서버에만 보관되고 학생 화면에는 로그인한 본인 정보만 보입니다. ' +
+    '새 학년도 명단을 올리면, 새 명단에 없는 8학년은 확인을 거쳐 9학년(성경읽기 전용)으로 옮겨집니다.');
   const stats = el('div', 'text-sm text-gray-700');
   box.append(toggleRow, info, stats);
   host.append(box);
@@ -277,7 +296,9 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
     const all = new Map();
     for (const s of [...(peek('rosterTueThu') || []), ...(peek('rosterMonWed') || [])]) all.set(key(s.grade, s.name), s);
     const missing = [...all.entries()].filter(([k]) => !linked.has(k)).map(([, s]) => `${s.grade}-${s.class || '?'}-${s.number || '?'} ${s.name}`);
-    stats.replaceChildren(el('p', null, `학번 연결: ${ids.length}명 · 명단 ${all.size}명 중 학번이 없는 학생 ${missing.length}명`));
+    const bibleOnly = ids.filter((s) => String(s.grade) === BIBLE_ONLY_GRADE).length;
+    stats.replaceChildren(el('p', null, `학번 연결: ${ids.length}명 · 명단 ${all.size}명 중 학번이 없는 학생 ${missing.length}명` +
+      ` · ${BIBLE_ONLY_GRADE}학년(성경읽기 전용) ${bibleOnly}명`));
     if (missing.length) {
       const d = el('details', 'mt-1');
       d.append(el('summary', 'cursor-pointer text-blue-700', '학번이 없는 학생 보기'), el('p', 'text-xs text-gray-600 mt-1', missing.join(', ')));
@@ -285,6 +306,26 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
     }
   }
   refreshStats();
+
+  // 새 학년도 명단을 올렸을 때: 새 명단에 없는 8학년은 9학년(성경읽기 전용)이 된다.
+  // 학번은 그대로라 구글 로그인·성경읽기 기록이 이어진다. 9학년 명단(이름만)은 응원하기의 "9학년" 반에 쓰인다.
+  async function promoteToBibleOnly(before, list) {
+    const inNew = new Set(list.map((s) => s.student_no));
+    const prevGrade = String(Number(BIBLE_ONLY_GRADE) - 1);
+    const moving = before.filter((s) => String(s.grade) === prevGrade && !inNew.has(s.student_no));
+    if (!moving.length || !list.some((s) => String(s.grade) === prevGrade)) return;
+    if (!confirm(`새 명단에 없는 ${prevGrade}학년 ${moving.length}명을 ${BIBLE_ONLY_GRADE}학년(성경읽기 전용)으로 옮길까요?\n` +
+      '학번과 성경읽기 기록은 그대로 이어지고, 이 학생들은 강의실·크롬북 화면 없이 성경읽기만 보게 됩니다.')) return;
+    await setBibleOnly(moving.map((s) => ({ ...s, grade: BIBLE_ONLY_GRADE })));
+    status.textContent += ` · ${moving.length}명을 ${BIBLE_ONLY_GRADE}학년(성경읽기 전용)으로 옮겼습니다`;
+  }
+  async function setBibleOnly(rows) {
+    if (rows.length) {
+      const { error } = await supabase.rpc('rtdb_student_ids_upsert', { p_rows: rows });
+      if (error) throw error;
+    }
+    await setSetting('bibleOnlyRoster', rows.map(({ grade, class: c, number, name }) => ({ grade, class: c, number, name })));
+  }
 
   // 명단 엑셀을 올릴 때 같은 파일에서 학번 열을 읽어 연결표에 넣는다(원래 명단 저장은 원래 코드가 그대로 함)
   const rosterInput = document.getElementById('rosterFileInput');
@@ -311,9 +352,11 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
         list.push({ student_no: no, grade, class: String(r[1] ?? '').trim(), number: String(r[2] ?? '').trim(), name });
       }
       if (!list.length) { status.textContent = '⚠️ "학번" 열은 있지만 읽을 수 있는 학번이 없습니다.'; return; }
+      const before = (await supabase.rpc('rtdb_student_ids_list')).data ?? [];
       const { data, error } = await supabase.rpc('rtdb_student_ids_upsert', { p_rows: list });
       if (error) throw error;
       status.textContent = `✅ 학번 ${data}명 저장 (학생 구글 로그인 연결용)`;
+      await promoteToBibleOnly(before, list);
       setTimeout(refreshStats, 1500); // 원래 코드가 명단을 저장한 뒤에 다시 센다
     } catch (err) {
       status.textContent = '❌ 학번을 저장하지 못했습니다: ' + (err?.message ?? err);
