@@ -149,6 +149,20 @@ function equippedFrom(v) {
   return { inv, eq };
 }
 
+// 계절 상점: 봄(2·3·4월)·여름(5·6·7월)·가을(8·9·10월)·겨울(11·12·1월)에만 열린다.
+// 각 계절 아이템은 둘로 나눠(목록에서 번갈아) 짝수 해에 한쪽, 홀수 해에 다른 쪽을 판다 → 2년마다 새 물건.
+// 겨울의 1월은 그 전 해 겨울로 센다. 이미 산 아이템은 언제든 옷장에서 입고 벗을 수 있다.
+const SEASONS = { '🌸 봄': [2, 3, 4], '☀️ 여름': [5, 6, 7], '🍁 가을': [8, 9, 10], '❄️ 겨울': [11, 12, 1] };
+export function seasonState(group, day = kstDay()) {
+  const months = SEASONS[group];
+  if (!months) return { always: true };
+  const [y, m] = day.split('-').map(Number);
+  const open = months.includes(m);
+  const seasonYear = m === 1 ? y - 1 : y;
+  return { always: false, open, months, parity: seasonYear % 2 };
+}
+const onSaleThisYear = (index, parity) => index % 2 === parity; // 짝수 해: 0·2·4…번째, 홀수 해: 1·3·5…번째
+
 export function setupBibleCharles() {
   const dash = document.getElementById('bibleDashboard');
   const welcome = document.getElementById('bibleWelcome');
@@ -301,12 +315,27 @@ export function setupBibleCharles() {
     const box = el('div', 'mt-4 pt-4 border-t border-green-200 space-y-4');
     box.append(el('p', 'text-xs text-gray-600',
       '달란트 받는 법(2027년 3월 1일부터 읽은 기록): 1장 이상 읽은 날마다 1 · 연속으로 읽어 3일째가 될 때마다 1 · 7일째가 될 때마다 2 · 한 권을 다 읽을 때마다 1'));
+    const isTester = user === '테스트';
     for (const g of SHOP) {
+      const st = seasonState(g.group);
       const sec = el('div');
-      sec.append(el('h4', 'text-sm font-bold text-green-900 mb-2', g.group));
+      const head = el('div', 'flex flex-wrap items-baseline gap-2 mb-2');
+      head.append(el('h4', 'text-sm font-bold text-green-900', g.group));
+      if (!st.always) {
+        const when = `${st.months.join('·')}월`;
+        head.append(el('span', `text-xs ${st.open ? 'text-green-700' : 'text-gray-500'}`, st.open
+          ? `지금 판매 중 · ${when}에만 열려요 (해마다 다른 절반이 나와요)`
+          : `${when}에 열려요${isTester ? ' · 테스트 계정이라 모두 보여요' : ''}`));
+      }
+      sec.append(head);
       const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-2');
-      for (const item of g.items) {
+      let shown = 0;
+      for (const [index, item] of g.items.entries()) {
         const owned = mine.inv.includes(item.id);
+        const onSale = st.always || (st.open && onSaleThisYear(index, st.parity));
+        // 판매 중이 아니면 이미 산 것만 옷장으로 보여 준다(테스트 계정은 모두)
+        if (!onSale && !owned && !isTester) continue;
+        shown += 1;
         const worn = mine.eq[item.slot] === item.id;
         const cell = el('div', `flex items-center gap-2 p-2 rounded-lg border ${worn ? 'border-green-500 bg-green-100' : 'border-gray-200 bg-white'}`);
         cell.title = item.desc ?? '';
@@ -348,7 +377,8 @@ export function setupBibleCharles() {
         cell.append(icon, info);
         grid.append(cell);
       }
-      sec.append(grid);
+      if (shown) sec.append(grid);
+      else sec.append(el('p', 'text-xs text-gray-500', '지금은 문이 닫혀 있어요. 계절이 오면 새 아이템이 나와요 🐑'));
       box.append(sec);
     }
     return box;
