@@ -163,7 +163,10 @@ export function seasonRects(id, scale) {
 }
 
 // 상점 아이콘은 넓은 그림의 일부만 크게 보여 준다(x 범위)
-const ICON_CROP = { spring_butterfly: [0, 5], spring_flower_field: [1, 9], summer_sea: [0, 6] };
+const ICON_CROP = {
+  spring_butterfly: [0, 5], spring_flower_field: [1, 9], summer_sea: [0, 6], spring_sprout_garden: [0, 8],
+  summer_sand_beach: [0, 7], autumn_ginkgo_carpet: [0, 8], spring_petal_fall: [0, 10], summer_fireflies: [0, 12], autumn_leaf_fall: [0, 10],
+};
 
 export function seasonIconSvg(id) {
   const crop = ICON_CROP[id];
@@ -177,3 +180,204 @@ export function seasonIconSvg(id) {
   const vx = (minX + maxX) / 2 - size / 2, vy = (minY + maxY) / 2 - size / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${size} ${size}" shape-rendering="crispEdges">${toRects(px, 1)}</svg>`;
 }
+
+// ── 추가 아이템(봄·여름·가을·학교 행사) ─────────────────────────────────
+// 글자 그림: rows 의 각 글자가 palette 색(. 은 비움), 한 글자 = size 칸(기본 0.5)
+function sprite(x0, y0, palette, rows, size = 0.5) {
+  const px = [];
+  rows.forEach((row, j) => [...row].forEach((ch, i) => {
+    if (palette[ch]) px.push([x0 + i * size, y0 + j * size, palette[ch], size]);
+  }));
+  return px;
+}
+// 정해진 순서로 흩어 뿌리기(매번 같은 자리)
+function scatter(n, seed, box, make) {
+  const px = [];
+  let s = seed;
+  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  for (let i = 0; i < n; i++) {
+    const x = Math.round((box[0] + rnd() * (box[2] - box[0])) * 2) / 2;
+    const y = Math.round((box[1] + rnd() * (box[3] - box[1])) * 2) / 2;
+    px.push(...make(x, y, i));
+  }
+  return px;
+}
+function groundBand(colors, y0 = 17.5, y1 = 20) {
+  const px = [];
+  for (let x = 0.5; x < 23.5; x += 0.5) {
+    for (let y = y0; y <= y1; y += 0.5) px.push([x, y, colors[Math.floor((y - y0) / 0.5) % colors.length], 0.5]);
+  }
+  return px;
+}
+function line(x1, y1, x2, y2, color) {
+  const px = [];
+  const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 0.5);
+  for (let i = 0; i <= n; i++) px.push([Math.round((x1 + (x2 - x1) * i / n) * 2) / 2, Math.round((y1 + (y2 - y1) * i / n) * 2) / 2, color, 0.5]);
+  return px;
+}
+function disc(cx, cy, r, paint) {
+  const px = [];
+  for (let y = cy - r; y <= cy + r; y += 0.5) for (let x = cx - r; x <= cx + r; x += 0.5) {
+    const d = Math.hypot(x + 0.25 - cx, y + 0.25 - cy);
+    if (d <= r) px.push([x, y, paint(x, y, d), 0.5]);
+  }
+  return px;
+}
+
+const MORE = {
+  // 🌸 봄
+  spring_flower_crown: sprite(7.5, 3.5, { p: '#f472b6', y: '#facc15', w: '#ffffff', c: '#f59e0b', g: '#22c55e' }, [
+    '.pp...yy...ww...pp',
+    'pcpg.ycyg.wcwg.pcp',
+    '.ppgggyygggwwgggpp',
+    '..g...g...g...g...',
+  ]),
+  spring_sprout_pin: sprite(10, 1.5, { g: '#4ade80', h: '#16a34a' }, [
+    'gg....gg', 'ggg..ggg', '.gggggg.', '...hh...', '...hh...', '...hh...',
+  ]),
+  spring_tulip_pot: sprite(15.5, 10.5, { r: '#ef4444', g: '#22c55e', o: '#c2410c', O: '#ea580c' }, [
+    '..r..r..', '.rrrrrr.', '.rrrrrr.', '..rrrr..', '...gg...', 'g..gg..g', 'gg.gg.gg', '..gggg..',
+    'oooooooo', '.oOOOOo.', '.oooooo.', '..oooo..',
+  ]),
+  spring_watering_can: sprite(14.5, 11, { a: '#0e7490', b: '#22d3ee', s: '#0891b2', d: '#93c5fd' }, [
+    '....aaaa......', '...a....a...d.', '..bbbbbbbb.s..', '.bbbbbbbbbs.d.', 'bbbbbbbbbs....',
+    'bbbbbbbbb.....', 'bbbbbbbbb.....', 'bbbbbbbbb.....', '.bbbbbbb......',
+  ]),
+  spring_kite: [
+    ...line(17, 13, 19.5, 4.5, '#a8a29e'),
+    ...sprite(17.5, 0, { r: '#f43f5e', y: '#fde047', t: '#60a5fa' }, [
+      '...rr...', '..rrrr..', '.rrryrr.', 'rryyyyrr', '.rrryrr.', '..rrrr..', '...rr...', '....t...', '...t....', '....t...',
+    ]),
+  ],
+  spring_bee: sprite(1, 7, { w: '#e0f2fe', y: '#facc15', k: '#18181b' }, [
+    '..ww.ww.', '..wwwww.', '.ykykykk', 'ykykykyk', '.ykykyk.', '..k..k..',
+  ]),
+  spring_chick: sprite(1, 12.5, { y: '#fde047', Y: '#facc15', k: '#18181b', o: '#f97316' }, [
+    '...yyyy...', '..yyyyyy..', '.oykyyyy..', 'ooyyyyyyy.', '.yyyyYYyyy', '.yyyyYYYyy', '.yyyyyyyyy',
+    '..yyyyyyy.', '...yyyyy..', '....o.o...', '...oo.oo..',
+  ]),
+  spring_sprout_garden: [
+    ...groundBand(['#92400e', '#78350f', '#a16207', '#78350f'], 18.5, 20),
+    ...scatter(9, 7, [1.5, 17, 21.5, 17], (x) => sprite(x, 17, { g: '#4ade80' }, ['g.g', '.g.', '.g.'])),
+  ],
+  spring_petal_fall: scatter(22, 11, [0, -2, 23.5, 16], (x, y, i) =>
+    [[x, y, i % 3 ? '#f9a8d4' : '#fbcfe8', 0.5], [x + 0.5, y + 0.5, '#f472b6', 0.5]]),
+
+  // ☀️ 여름
+  summer_straw_ribbon_hat: sprite(6, 2, { s: '#fcd34d', b: '#3b82f6' }, [
+    '........ssssssss........',
+    '.......ssssssssss.......',
+    '.......ssssssssss.......',
+    '.......bbbbbbbbbbbb.....',
+    'sssssssssssssssssssbbsss',
+    '.ssssssssssssssssssbsss.',
+    '...................b....',
+  ]),
+  summer_swim_goggles: sprite(5, 9, { o: '#0ea5e9', l: '#67e8f9', L: '#ecfeff', s: '#0369a1' }, [
+    '..oooooooo..oooooooo..',
+    'ssoLlllllossoLllllloss',
+    '..ollllllo..ollllllo..',
+    '..oooooooo..oooooooo..',
+  ]),
+  summer_watermelon: sprite(15, 11.5, { r: '#f43f5e', k: '#18181b', w: '#fef3c7', g: '#16a34a' }, [
+    '....rr....', '...rrrr...', '..rrkrrr..', '.rrrrrkrr.', 'rrkrrrrrrr', 'wwwwwwwwww', 'gggggggggg',
+  ]),
+  summer_icecream: sprite(16, 9.5, { p: '#f9a8d4', w: '#ffffff', m: '#6ee7b7', c: '#d97706', C: '#b45309' }, [
+    '.pppp.', 'pppppp', 'pwpppp', 'pppppp', '.mmmm.', 'mmmmmm', 'mmmmmm', 'cccccc', 'cCcCcc', '.cCcc.',
+    '.cccC.', '..cc..', '..cC..', '...c..',
+  ]),
+  summer_fan: sprite(15, 8.5, { r: '#ef4444', b: '#2563eb', y: '#facc15', h: '#92400e' }, [
+    '...rrrr...', '.rrrrrrrr.', '.rrryrrrr.', 'rrrrrrbbbb', 'rrrrbbbbbb', '.bbbbbbyb.', '.bbbbbbbb.', '...bbbb...',
+    '....hh....', '....hh....', '....hh....', '....hh....',
+  ]),
+  summer_bug_net: [
+    ...line(16.5, 13.5, 18.5, 5.5, '#a16207'),
+    ...disc(19.5, 3, 2.3, (x, y, d) => (d > 1.8 ? '#16a34a' : (Math.round(x * 2 + y * 2) % 2 ? '#f0fdf4' : '#dcfce7'))),
+  ],
+  summer_duck_tube: sprite(0, 12.5, { y: '#fde047', Y: '#facc15', k: '#18181b', o: '#f97316' }, [
+    '........yyy...', '.......yyyyy..', '.......ykyyyoo', '...yyyyyyyyy..', '.yyyyyyyyyyyy.', 'yyyy......yyyy',
+    'yyy........yyy', 'YYYY......YYYY', '.YYYYYYYYYYYY.', '...YYYYYYYY...',
+  ]),
+  summer_sandcastle: sprite(0.5, 12.5, { t: '#fcd34d', T: '#d97706', d: '#92400e', f: '#ef4444' }, [
+    '.f.......f..', '.ff......ff.', '.t........t.', 'ttt......ttt', 'ttt.tttt.ttt', 'tttttttttttt',
+    'tttttddttttt', 'ttttddddtttt', 'ttttddddtttt', 'TTTTTTTTTTTT',
+  ]),
+  summer_sunflower: sprite(0.5, 6, { y: '#facc15', b: '#78350f', B: '#451a03', g: '#15803d', l: '#22c55e' }, [
+    '...yyyy...', '.yyyyyyyy.', 'yyybbbbyyy', 'yybbBBbbyy', 'yybBbbBbyy', 'yybbBBbbyy', 'yyybbbbyyy', '.yyyyyyyy.',
+    '...yyyy...', '....gg....', '..llgg....', '.lllgg....', '....gg.ll.', '....ggllll', '....gg....', '....gg....',
+    '....gg....', '....gg....', '....gg....', '....gg....', '....gg....', '....gg....', '....gg....', '....gg....',
+  ]),
+  summer_sand_beach: [
+    ...groundBand(['#fde68a', '#fcd34d', '#fde68a', '#fbbf24', '#f59e0b']),
+    ...sprite(3, 18, { s: '#fb7185' }, ['.s.', 'sss', 's.s']),
+    ...sprite(19, 18.5, { w: '#fff7ed', p: '#fdba74' }, ['ww', 'pw']),
+  ],
+  summer_sun: [
+    ...disc(3, 1, 2.2, (x, y, d) => (d > 1.7 ? '#f59e0b' : '#fde047')),
+    ...[[3, -2.5], [3, 4], [-0.5, 1], [6, 1], [0.5, -1.5], [5.5, -1.5], [0.5, 3.5], [5.5, 3.5]].map(([x, y]) => [x, y, '#fbbf24', 0.5]),
+  ],
+  summer_fireflies: scatter(12, 29, [0.5, 0, 23, 15], (x, y) => [
+    [x, y, '#facc15', 0.5], [x - 0.5, y, '#fef08a', 0.5], [x + 0.5, y, '#fef08a', 0.5], [x, y - 0.5, '#fef08a', 0.5], [x, y + 0.5, '#a3e635', 0.5],
+  ]),
+
+  // 🍁 가을
+  autumn_acorn_hat: sprite(8.5, 1.5, { s: '#78350f', c: '#a16207', C: '#854d0e', b: '#713f12' }, [
+    '......ss......', '......ss......', '..cccccccccc..', '.cCcCcCcCcCcc.', 'cCcCcCcCcCcCcc', 'cccccccccccccc', '.bbbbbbbbbbbb.',
+  ]),
+  autumn_sweet_potato: sprite(15, 11, { w: '#e5e7eb', p: '#86198f', P: '#a21caf', Y: '#fbbf24' }, [
+    '..w...w.....', '.w...w......', '..pppPPYYY..', '.ppppPPYYYY.', 'ppppppPYYYY.', '.pppppPYYY..', '..pppp......',
+  ]),
+  autumn_ginkgo_bundle: sprite(15, 9.5, { y: '#facc15', Y: '#eab308', h: '#a16207' }, [
+    '..yy..YY..', '.yyyy.YYYY', 'yyyyyyYYY.', '.yyyy.YYY.', '..y..yy...', '...yyyy...', '..yyyyyy..', '...hhh....',
+    '....h.h...', '....h..h..', '...h......',
+  ]),
+  autumn_book: sprite(15, 11, { b: '#b91c1c', y: '#facc15', p: '#fef3c7' }, [
+    'bbbbbbbbb.', 'bbbbybbbbp', 'bbbbybbbbp', 'bbyyyyybbp', 'bbbbybbbbp', 'bbbbybbbbp', 'bbbbbbbbbp', '.pppppppp.',
+  ]),
+  autumn_scarecrow: sprite(0, 7, { h: '#ca8a04', f: '#fde68a', k: '#18181b', m: '#ef4444', o: '#2563eb', P: '#f97316', s: '#facc15', t: '#78350f' }, [
+    '...hhhhhh...', '..hhhhhhhh..', 'hhhhhhhhhhhh', '...ffffff...', '...fkffkf...', '...ffmmff...', '....ffff....',
+    'ssssoooossss', 's..oooooo..s', '...oooooo...', '...oPPPPo...', '....oooo....',
+    '.....tt.....', '.....tt.....', '.....tt.....', '.....tt.....', '.....tt.....', '.....tt.....', '.....tt.....',
+    '.....tt.....', '.....tt.....', '.....tt.....',
+  ]),
+  autumn_squirrel: sprite(0.5, 13, { e: '#92400e', b: '#b45309', k: '#18181b', n: '#451a03', w: '#fde68a', T: '#d97706' }, [
+    '....ee......', '...bbbb.TTT.', '..bkbbb.TTTT', '..bbbbbTTTTT', '.nbbbb.TTTTT', '..bbbbbTTTT.', '..bwwbbTTT..',
+    '..bwwbbTT...', '..bbbbbbT...', '..bb..bb....',
+  ]),
+  autumn_ginkgo_carpet: [
+    ...groundBand(['#a16207', '#854d0e'], 19, 20),
+    ...scatter(16, 5, [0.5, 17, 22.5, 19], (x, y, i) => sprite(x, y, { y: i % 2 ? '#facc15' : '#eab308' }, ['y.y', 'yyy', '.y.'])),
+  ],
+  autumn_full_moon: [
+    ...disc(3, 1, 2.6, (x, y, d) => (d > 2.1 ? '#fde68a' : '#fef9c3')),
+    [2, 0, '#fde68a', 0.5], [3.5, 1.5, '#fde68a', 1], [2, 2.5, '#fde68a', 0.5],
+  ],
+  autumn_leaf_fall: scatter(18, 17, [0, -2, 23.5, 16], (x, y, i) => {
+    const c = ['#dc2626', '#f97316', '#facc15'][i % 3];
+    return [[x, y, c, 0.5], [x + 0.5, y, c, 0.5], [x, y + 0.5, c, 0.5]];
+  }),
+
+  // 🏫 학교 행사
+  school_grad_cap: sprite(6.5, 1, { k: '#111827', K: '#1f2937', y: '#facc15' }, [
+    '..........kk..........', '.......kkkkkkkk.......', '....kkkkkkkkkkkkkk....', 'kkkkkkkkkkkkkkkkkkkkkk',
+    '....kkkkkkkkkkkkkk.y..', '.......kkkkkkkk....y..', '......KKKKKKKKKK...y..', '......KKKKKKKKKK..yyy.',
+  ]),
+  school_sports_flag: [
+    ...line(17, 14, 17, 2.5, '#a16207'),
+    [16.75, 2, '#facc15', 0.75],
+    ...sprite(17.5, 2.5, { b: '#2563eb', w: '#ffffff' }, [
+      'bbbbbbbbbb', 'bbbbwbbbbb', 'bbbwwwbbbb', 'bwwwwwwwbb', 'bbwwwwwbbb', 'bbwbbbwbbb', 'bbbbbbbbbb',
+    ]),
+  ],
+  school_camp_tent: sprite(0, 9, { A: '#16a34a', a: '#15803d', d: '#14532d', r: '#78350f', w: '#ffffff', c: '#ef4444', g: '#a3e635' }, [
+    '......rwwww...', '......rwcww...', '......rcccw...', '......rwcww...', '......A.......', '.....AAA......',
+    '....AAaAA.....', '...AAAaaAA....', '..AAAAaaaAA...', '.AAAAAddaaAA..', 'AAAAAdddaaaAA.', 'AAAAddddaaaaAA',
+    'AAAdddddaaaaaA', 'AAddddddaaaaaA', 'gggggggggggggg',
+  ]),
+  school_bible_medal: sprite(9.5, 10.5, { r: '#dc2626', b: '#2563eb', g: '#ca8a04', G: '#facc15', y: '#fef08a' }, [
+    'rr......rr', '.rr....rr.', '..rr..rr..', '...rbbr...', '....rb....', '...gggg...', '..gGGGGg..',
+    '.gGgyyGGg.', '.gGyyyyGg.', '.gGGyyGGg.', '..gGGGGg..', '...gggg...',
+  ]),
+};
+Object.assign(SEASON_PIXELS, MORE);
+SEASON_LAYER.neck = 'layer-neck';

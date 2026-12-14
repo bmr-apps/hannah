@@ -294,7 +294,7 @@ export function setupBibleCharles() {
     save({ inv: mine.inv, eq });
   }
 
-  function shopPanel(balance) {
+  function shopPanel(balance, earnedMedal) {
     const box = el('div', 'mt-4 pt-4 border-t border-green-200 space-y-4');
     box.append(el('p', 'text-xs text-gray-600',
       '달란트 받는 법(2027년 3월 1일부터 읽은 기록): 1장 이상 읽은 날마다 1 · 연속으로 읽어 3일째가 될 때마다 1 · 7일째가 될 때마다 2 · 한 권을 다 읽을 때마다 1'));
@@ -313,7 +313,13 @@ export function setupBibleCharles() {
         info.append(el('div', 'text-xs font-bold text-gray-800 break-words', item.name));
         const btn = el('button', 'mt-1 px-2 py-0.5 text-xs font-bold rounded');
         btn.type = 'button';
-        if (!owned) {
+        if (!owned && item.reward === 'bible') {
+          // 성경 완독 메달: 사는 것이 아니라 66권을 다 읽으면(새 출발 날짜 이후) 받는다
+          btn.textContent = earnedMedal ? '🎉 받기' : '🔒 66권 완독하면';
+          btn.className += earnedMedal ? ' bg-yellow-400 text-yellow-900 hover:bg-yellow-300' : ' bg-gray-200 text-gray-500';
+          btn.disabled = !earnedMedal;
+          btn.addEventListener('click', () => save({ inv: [...mine.inv, item.id], eq: { ...mine.eq, [item.slot]: item.id } }));
+        } else if (!owned) {
           btn.textContent = `🪙 ${item.price}`;
           btn.className += balance >= item.price ? ' bg-yellow-400 text-yellow-900 hover:bg-yellow-300' : ' bg-gray-200 text-gray-500';
           btn.addEventListener('click', () => buy(item, balance));
@@ -375,7 +381,7 @@ export function setupBibleCharles() {
     if (today < start) text.append(el('div', 'text-xs text-gray-500', '🗓️ 2027년 3월 1일부터 읽은 기록으로 찰스가 자라고 달란트가 쌓여요. 그 전 기록은 성경읽기 현황에만 남아요.'));
     top.append(sheep(stage, mine.eq), text);
     card.replaceChildren(top);
-    if (shopOpen) card.append(shopPanel(balance));
+    if (shopOpen) card.append(shopPanel(balance, t.bookBonus >= BOOK_CHAPTERS.length));
   }
 
   function follow() {

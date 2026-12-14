@@ -104,6 +104,69 @@ export const SHOP = [
         "name": "레이스 양산",
         "price": 10,
         "desc": "봄볕을 가려 주는 분홍 레이스 양산"
+      },
+      {
+        "id": "spring_flower_crown",
+        "slot": "head",
+        "name": "꽃 화관",
+        "price": 7,
+        "desc": "알록달록 봄꽃으로 엮은 화관"
+      },
+      {
+        "id": "spring_sprout_pin",
+        "slot": "head",
+        "name": "새싹 머리핀",
+        "price": 5,
+        "desc": "머리 위로 쏙 돋아난 새싹"
+      },
+      {
+        "id": "spring_tulip_pot",
+        "slot": "hold",
+        "name": "튤립 화분",
+        "price": 8,
+        "desc": "빨간 튤립이 핀 작은 화분"
+      },
+      {
+        "id": "spring_watering_can",
+        "slot": "hold",
+        "name": "물뿌리개",
+        "price": 7,
+        "desc": "새싹에게 물을 주는 물뿌리개"
+      },
+      {
+        "id": "spring_kite",
+        "slot": "hold",
+        "name": "하늘 연",
+        "price": 9,
+        "desc": "봄바람에 높이 나는 연"
+      },
+      {
+        "id": "spring_bee",
+        "slot": "side",
+        "name": "꿀벌",
+        "price": 6,
+        "desc": "붕붕 날아다니는 꿀벌"
+      },
+      {
+        "id": "spring_chick",
+        "slot": "side",
+        "name": "아기 병아리",
+        "price": 8,
+        "desc": "삐약삐약 노란 병아리"
+      },
+      {
+        "id": "spring_sprout_garden",
+        "slot": "grass",
+        "name": "새싹 텃밭",
+        "price": 9,
+        "desc": "새싹이 돋은 봄 텃밭"
+      },
+      {
+        "id": "spring_petal_fall",
+        "slot": "back",
+        "name": "흩날리는 꽃잎",
+        "price": 12,
+        "desc": "찰스 주위로 흩날리는 꽃잎"
       }
     ]
   },
@@ -158,6 +221,90 @@ export const SHOP = [
         "name": "투명 비닐우산",
         "price": 7,
         "desc": "장맛비도 훤히 보이는 투명 우산"
+      },
+      {
+        "id": "summer_straw_ribbon_hat",
+        "slot": "head",
+        "name": "리본 챙모자",
+        "price": 8,
+        "desc": "파란 리본이 달린 넓은 챙모자"
+      },
+      {
+        "id": "summer_swim_goggles",
+        "slot": "glasses",
+        "name": "수영 고글",
+        "price": 6,
+        "desc": "물놀이 준비 완료! 수영 고글"
+      },
+      {
+        "id": "summer_watermelon",
+        "slot": "hold",
+        "name": "수박 한 조각",
+        "price": 6,
+        "desc": "시원하고 달콤한 수박"
+      },
+      {
+        "id": "summer_icecream",
+        "slot": "hold",
+        "name": "아이스크림",
+        "price": 7,
+        "desc": "딸기·민트 두 덩이 아이스크림"
+      },
+      {
+        "id": "summer_fan",
+        "slot": "hold",
+        "name": "태극 부채",
+        "price": 7,
+        "desc": "살랑살랑 바람 부채"
+      },
+      {
+        "id": "summer_bug_net",
+        "slot": "hold",
+        "name": "잠자리채",
+        "price": 8,
+        "desc": "여름 곤충 관찰용 잠자리채"
+      },
+      {
+        "id": "summer_duck_tube",
+        "slot": "side",
+        "name": "오리 튜브",
+        "price": 9,
+        "desc": "물놀이 친구 노란 오리 튜브"
+      },
+      {
+        "id": "summer_sandcastle",
+        "slot": "side",
+        "name": "모래성",
+        "price": 9,
+        "desc": "깃발 꽂힌 모래성"
+      },
+      {
+        "id": "summer_sunflower",
+        "slot": "side",
+        "name": "해바라기",
+        "price": 8,
+        "desc": "키 큰 해바라기"
+      },
+      {
+        "id": "summer_sand_beach",
+        "slot": "grass",
+        "name": "모래사장",
+        "price": 10,
+        "desc": "조개와 불가사리가 있는 모래사장"
+      },
+      {
+        "id": "summer_sun",
+        "slot": "back",
+        "name": "반짝 햇님",
+        "price": 12,
+        "desc": "하늘에서 빛나는 여름 햇님"
+      },
+      {
+        "id": "summer_fireflies",
+        "slot": "back",
+        "name": "반딧불이",
+        "price": 12,
+        "desc": "여름밤 반짝이는 반딧불이"
       }
     ]
   },
@@ -191,6 +338,69 @@ export const SHOP = [
         "name": "황금빛 낙엽 카펫",
         "price": 9,
         "desc": "찰스 발밑에 소복이 쌓인 가을 낙엽"
+      },
+      {
+        "id": "autumn_acorn_hat",
+        "slot": "head",
+        "name": "도토리 모자",
+        "price": 6,
+        "desc": "도토리 깍정이 모양 모자"
+      },
+      {
+        "id": "autumn_sweet_potato",
+        "slot": "hold",
+        "name": "군고구마",
+        "price": 6,
+        "desc": "호호 불어 먹는 군고구마"
+      },
+      {
+        "id": "autumn_ginkgo_bundle",
+        "slot": "hold",
+        "name": "은행잎 다발",
+        "price": 6,
+        "desc": "노란 은행잎 꽃다발"
+      },
+      {
+        "id": "autumn_book",
+        "slot": "hold",
+        "name": "성경책",
+        "price": 7,
+        "desc": "독서의 계절, 빨간 표지 성경책"
+      },
+      {
+        "id": "autumn_scarecrow",
+        "slot": "side",
+        "name": "허수아비",
+        "price": 10,
+        "desc": "들판을 지키는 허수아비"
+      },
+      {
+        "id": "autumn_squirrel",
+        "slot": "side",
+        "name": "다람쥐",
+        "price": 9,
+        "desc": "도토리를 좋아하는 다람쥐"
+      },
+      {
+        "id": "autumn_ginkgo_carpet",
+        "slot": "grass",
+        "name": "은행잎 카펫",
+        "price": 9,
+        "desc": "노랗게 깔린 은행잎"
+      },
+      {
+        "id": "autumn_full_moon",
+        "slot": "back",
+        "name": "한가위 보름달",
+        "price": 12,
+        "desc": "추석 밤 둥근 보름달"
+      },
+      {
+        "id": "autumn_leaf_fall",
+        "slot": "back",
+        "name": "떨어지는 낙엽",
+        "price": 12,
+        "desc": "찰스 주위로 떨어지는 단풍잎"
       }
     ]
   },
@@ -259,6 +469,40 @@ export const SHOP = [
         "name": "나만의 크리스마스 트리",
         "price": 15,
         "desc": "성경 통독으로 키우고 친구 응원으로 직접 꾸민 세상에 단 하나뿐인 나만의 크리스마스 트리"
+      }
+    ]
+  },
+  {
+    "group": "🏫 학교 행사",
+    "items": [
+      {
+        "id": "school_grad_cap",
+        "slot": "head",
+        "name": "졸업 학사모",
+        "price": 10,
+        "desc": "졸업을 축하하는 학사모"
+      },
+      {
+        "id": "school_sports_flag",
+        "slot": "hold",
+        "name": "체육대회 응원깃발",
+        "price": 7,
+        "desc": "체육대회 응원 깃발"
+      },
+      {
+        "id": "school_camp_tent",
+        "slot": "side",
+        "name": "영성캠프 텐트",
+        "price": 10,
+        "desc": "영성캠프의 추억이 담긴 텐트"
+      },
+      {
+        "id": "school_bible_medal",
+        "slot": "neck",
+        "name": "성경 완독 메달",
+        "price": 0,
+        "desc": "성경 66권을 다 읽으면 받는 메달",
+        "reward": "bible"
       }
     ]
   }
