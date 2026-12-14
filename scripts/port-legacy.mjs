@@ -40,6 +40,35 @@ const NEW_SITE_PATCHES = {
       to: 'for (let booking of [...alreadyBooked, { room: classroom, slot: timeSlot }]) { // 새 사이트: 지금 신청하려는 강의실도 함께 확인(순서 무관)',
     },
     {
+      why: '9학년(필리핀) 크롬북: 관리자 반 버튼에 9-1·9-2반 추가, 반 전환에 쓰는 목록',
+      from: 'function getCbStudentSid(s) { return `${s.grade}_${getCbStudentClass(s)}_${s.number}`; }',
+      to: 'function getCbStudentSid(s) { return `${s.grade}_${getCbStudentClass(s)}_${s.number}`; }\n' +
+        "    const CB_CLASSES_ALL = [...CB_CLASSES, { label: '9-1반', grade: '9', cls: '1' }, { label: '9-2반', grade: '9', cls: '2' }]; // 새 사이트: 9학년(필리핀)은 관리 화면에만\n" +
+        '    window.__hannahCbActive = () => activeChromebookClass;',
+    },
+    {
+      why: '9학년(필리핀) 크롬북: 반 버튼 강조에 9학년 반 포함',
+      from: 'CB_CLASSES.forEach(c => {\n        const btn = document.getElementById(`cbClassBtn_${c.grade}_${c.cls}`);',
+      to: 'CB_CLASSES_ALL.forEach(c => {\n        const btn = document.getElementById(`cbClassBtn_${c.grade}_${c.cls}`);',
+    },
+    {
+      why: '9학년(필리핀) 크롬북: 반 학생 목록에 9학년(성경읽기 전용) 명단 포함',
+      from: 'const all = [...rosterMonWed, ...rosterTueThu];',
+      to: 'const all = [...rosterMonWed, ...rosterTueThu, ...(window.__hannahExtraRoster?.() || [])];',
+    },
+    {
+      why: '9학년(필리핀) 크롬북: 학생 신청 화면에서 9학년 찾기',
+      from: 'const allRosters = [...rosterMonWed, ...rosterTueThu];\n      const found = allRosters.find(s =>',
+      to: 'const allRosters = [...rosterMonWed, ...rosterTueThu, ...(window.__hannahExtraRoster?.() || [])];\n      const found = allRosters.find(s =>',
+    },
+    {
+      why: '9학년(필리핀) 크롬북: 신청 가능 시간은 9학년 설정(필리핀 시간)으로 확인',
+      from: "const cbS = bookingTimes.cbStart || '08:00';\n      const cbE = bookingTimes.cbEnd   || '23:35';\n      if (!isTimeInRangeNow(cbS, cbE)) {",
+      to: "const cbW = window.__hannahCbWindow?.(classKey) || null; // 새 사이트: 9학년은 필리핀 시간 설정\n" +
+        "      const cbS = cbW ? cbW.start : (bookingTimes.cbStart || '08:00');\n      const cbE = cbW ? cbW.end : (bookingTimes.cbEnd   || '23:35');\n" +
+        "      if (cbW ? !cbW.open : !isTimeInRangeNow(cbS, cbE)) {",
+    },
+    {
       why: '안내 문구',
       from: '<b>배정 된 강의실을 먼저 신청 후 같은 날 1개의 강의실을 추가로 신청</b>',
       to: '<b>신청 순서와 상관없이 같은 날 1개의 강의실을 추가로 신청</b>',

@@ -7,11 +7,12 @@ import { loadAdminStatus, clearStaleAdminFlags, setupIndexAdmin, setupCleaningAd
 import { loadStudentStatus, setupIndexStudent } from './student.js';
 import { setupNotesTable } from './notes-table.js';
 import { setupBibleCharles } from './bible-charles.js';
+import { setupPhChromebook } from './ph-chromebook.js';
 
 whenReady();
 await Promise.all([loadAdminStatus(), loadStudentStatus()]);
 clearStaleAdminFlags();
 
 const page = document.documentElement.dataset.page;
-if (page === 'index') { setupIndexAdmin(); setupIndexStudent(); setupNotesTable(); setupBibleCharles(); }
+if (page === 'index') { setupPhChromebook(); setupIndexAdmin(); setupIndexStudent(); setupNotesTable(); setupBibleCharles(); }
 if (page === 'cleaning') setupCleaningAdmin();

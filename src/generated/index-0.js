@@ -1487,9 +1487,11 @@ import '../runtime/boot.js';
     // 6학년은 roster의 class 필드값(빈칸/오타 등)과 무관하게 항상 '0'으로 고정 — 학생/관리자 sid 불일치 방지
     function getCbStudentClass(s) { return String(s.grade) === '6' ? '0' : String(s.class || '0'); }
     function getCbStudentSid(s) { return `${s.grade}_${getCbStudentClass(s)}_${s.number}`; }
+    const CB_CLASSES_ALL = [...CB_CLASSES, { label: '9-1반', grade: '9', cls: '1' }, { label: '9-2반', grade: '9', cls: '2' }]; // 새 사이트: 9학년(필리핀)은 관리 화면에만
+    window.__hannahCbActive = () => activeChromebookClass;
 
     function getCbClassStudents(grade, cls) {
-      const all = [...rosterMonWed, ...rosterTueThu];
+      const all = [...rosterMonWed, ...rosterTueThu, ...(window.__hannahExtraRoster?.() || [])];
       const seen = new Set();
       const result = [];
       all.forEach(s => {
@@ -1511,7 +1513,7 @@ import '../runtime/boot.js';
         label.textContent = `📅 ${getDateKey(today)} (${getDayOfWeek(today)}요일)`;
       }
       // 반 버튼 스타일 초기화
-      CB_CLASSES.forEach(c => {
+      CB_CLASSES_ALL.forEach(c => {
         const btn = document.getElementById(`cbClassBtn_${c.grade}_${c.cls}`);
         if (!btn) return;
         const isActive = activeChromebookClass && activeChromebookClass.grade === c.grade && activeChromebookClass.cls === c.cls;
@@ -1763,7 +1765,7 @@ import '../runtime/boot.js';
       if (cbAuthName !== normalized) { cbAuthVerified = false; cbAuthName = normalized; }
 
       const grade = m[1], name = m[2], suffix = m[3];
-      const allRosters = [...rosterMonWed, ...rosterTueThu];
+      const allRosters = [...rosterMonWed, ...rosterTueThu, ...(window.__hannahExtraRoster?.() || [])];
       const found = allRosters.find(s =>
         norm(String(s.grade)) === grade &&
         (norm(s.name) === norm(name+suffix) || norm(s.name) === norm(name))
@@ -1950,9 +1952,10 @@ import '../runtime/boot.js';
       if (!cbAuthVerified) { alert('비밀번호 인증이 필요합니다.'); return; }
 
       // 크롬북 신청 시간 체크
-      const cbS = bookingTimes.cbStart || '08:00';
-      const cbE = bookingTimes.cbEnd   || '23:35';
-      if (!isTimeInRangeNow(cbS, cbE)) {
+      const cbW = window.__hannahCbWindow?.(classKey) || null; // 새 사이트: 9학년은 필리핀 시간 설정
+      const cbS = cbW ? cbW.start : (bookingTimes.cbStart || '08:00');
+      const cbE = cbW ? cbW.end : (bookingTimes.cbEnd   || '23:35');
+      if (cbW ? !cbW.open : !isTimeInRangeNow(cbS, cbE)) {
         alert(`크롬북 신청 가능 시간이 아닙니다.\n신청 시간: ${cbS} ~ ${cbE}`);
         return;
       }

@@ -6,6 +6,7 @@
 import { supabase } from '../supabase.js';
 import { onValue, ref, peek } from './rtdb.js';
 import { startGoogleLogin, signOutHere, adminStatus } from './admin.js';
+import { relabelEvening, grade9Window } from './ph-chromebook.js';
 
 let me = null;            // { student_no, grade, class, number, name } | { student_no, unmatched } | null
 let email = null;
@@ -30,16 +31,45 @@ export const displayName = () => (me && !me.unmatched ? `${me.grade}${me.name}` 
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-// 성경읽기만 쓰는 학년(9학년은 필리핀에서 생활): 로그인하면 강의실·크롬북 화면을 숨긴다
+// 9학년(필리핀): 강의실 신청은 없고 달력·크롬북(저녁1·2교시)·성경읽기만 쓴다
 export const BIBLE_ONLY_GRADE = '9';
 const bookingBlocks = () => [
-  document.getElementById('calendarCard')?.parentElement,
-  document.getElementById('userTabClassroom')?.parentElement,
+  document.getElementById('userTabClassroom'),
   document.getElementById('userPanelClassroom'),
-  document.getElementById('userPanelChromebook'),
+  document.getElementById('cleaningPanelCard'), // 한국 청소 당번은 9학년과 관계없음
 ];
+let isGrade9 = false;
+
+let startedOnce = false;
+function afterStartOnce(fn) {
+  if (startedOnce) return;
+  startedOnce = true;
+  if (document.readyState === 'complete') setTimeout(fn, 400);
+  else window.addEventListener('load', () => setTimeout(fn, 400), { once: true });
+}
 
 export function setupIndexStudent() {
+  // 9학년 크롬북 화면: 9·10교시 → 저녁1·2교시, 신청 시간 안내는 필리핀 시간
+  const cbPanel = document.getElementById('userPanelChromebook');
+  if (cbPanel) {
+    new MutationObserver(() => {
+      if (!isGrade9) return;
+      relabelEvening(cbPanel);
+      const info = document.getElementById('cbTimeInfo');
+      const w = grade9Window();
+      const text = `신청 가능 시간: ${w.start} ~ ${w.end} (필리핀 시간)${w.open ? '' : ' (현재 신청 불가)'}`;
+      if (info && info.textContent !== text) {
+        info.textContent = text;
+        info.className = w.open ? 'text-cyan-600 text-xs mt-1' : 'text-red-500 text-xs mt-1 font-bold';
+      }
+    }).observe(cbPanel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+  }
+  // 원래 탭 전환이 버튼의 class 를 통째로 바꾸므로, 9학년이면 강의실 탭을 다시 숨긴다
+  const clTab = document.getElementById('userTabClassroom');
+  if (clTab) new MutationObserver(() => {
+    if (isGrade9 && !clTab.classList.contains('!hidden')) clTab.classList.add('!hidden');
+  }).observe(clTab, { attributes: true, attributeFilter: ['class'] });
+
   if ((!me || me.unmatched) && email && adminStatus().is_developer) me = TEST_STUDENT;
   const nameInput = document.getElementById('userName');
   const pwInput = document.getElementById('userPassword');
@@ -92,6 +122,7 @@ export function setupIndexStudent() {
 
   function render() {
     for (const blk of bookingBlocks()) blk?.classList.remove('!hidden');
+    isGrade9 = false;
     bar.replaceChildren();
     bar.classList.toggle('hidden', !enabled || adminView());
     const name = displayName();
@@ -104,9 +135,11 @@ export function setupIndexStudent() {
     if (name && String(me.grade) === BIBLE_ONLY_GRADE) {
       // 9학년(필리핀): 성경읽기만 쓴다 — 강의실·크롬북 화면은 숨긴다
       const go = button('📖 성경읽기', 'bg-violet-600 text-white', () => document.getElementById('biblePageBtn')?.click());
-      bar.append(panel(`🎓 9학년 ${me.name} (${me.student_no}) 으로 로그인됨 — 9학년은 성경읽기만 이용해요.`, [go, logoutBtn()]));
+      bar.append(panel(`🎓 9학년 ${me.name} (${me.student_no}) 으로 로그인됨 — 크롬북(저녁1·2교시, 필리핀 시간)과 성경읽기를 이용할 수 있어요.`, [go, logoutBtn()]));
       hideFields(name);
       for (const blk of bookingBlocks()) blk?.classList.add('!hidden');
+      isGrade9 = true;
+      afterStartOnce(() => window.switchUserTab?.('chromebook'));
       return;
     }
     if (name) {
