@@ -58,8 +58,10 @@ export function setupIndexStudent() {
   const signedIn = () => enabled && !!displayName();
   const token = () => `g${me.student_no}`; // 로그인한 학생의 새 신청에 쓰는 비밀번호(학생은 입력하지 않음)
 
-  function panel(textContent, buttons) {
-    const box = el('div', 'flex flex-wrap items-center justify-between gap-3 bg-violet-50 border-2 border-violet-300 rounded-lg px-4 py-3');
+  // centered: 성경읽기 로그인 상자처럼 좁은 곳에서는 글과 버튼을 가운데로 세로 정렬
+  function panel(textContent, buttons, centered = false) {
+    const layout = centered ? 'flex flex-col items-center text-center' : 'flex flex-wrap items-center justify-between';
+    const box = el('div', `${layout} gap-3 bg-violet-50 border-2 border-violet-300 rounded-lg px-4 py-3`);
     box.append(el('div', 'text-sm text-violet-900 font-medium', textContent));
     const btns = el('div', 'flex gap-2');
     for (const b of buttons) btns.append(b);
@@ -89,7 +91,7 @@ export function setupIndexStudent() {
     grid.classList.add('hidden');
     hideBibleForm();
     bibleNote.replaceChildren(panel('🎓 성경읽기도 학교 구글 계정(학번@bmrschool.org)으로 로그인하면 바로 들어갈 수 있습니다.',
-      email ? [logoutBtn()] : [button('학생 구글 로그인', 'bg-violet-600 text-white', () => startGoogleLogin('student'))]));
+      email ? [logoutBtn()] : [button('학생 구글 로그인', 'bg-violet-600 text-white', () => startGoogleLogin('student'))], true));
     bibleNote.classList.remove('hidden');
     if (me?.unmatched) {
       bar.append(panel(`⚠️ ${email} 계정이 명단에 없습니다. 선생님께 알려 주세요.`, [logoutBtn()]));
@@ -123,7 +125,7 @@ export function setupIndexStudent() {
     grid.classList.add('hidden');
     hideBibleForm();
     bibleLogout?.classList.add('hidden'); // 성경읽기 로그아웃은 메인 화면 로그아웃 하나로
-    bibleNote.replaceChildren(panel(`🎓 ${me.name} (${me.student_no}) 으로 들어가는 중…`, []));
+    bibleNote.replaceChildren(panel(`🎓 ${me.name} (${me.student_no}) 으로 들어가는 중…`, [], true));
     bibleNote.classList.remove('hidden');
     const tick = () => {
       setValue(nameInput, name, true);
@@ -166,7 +168,7 @@ export function setupIndexStudent() {
       for (const blk of [bibleName?.parentElement, biblePw?.parentElement, bibleBtn]) blk?.classList.remove('hidden');
       bibleManual = true;
       biblePw.value = '';
-      bibleNote.replaceChildren(panel('자동으로 들어가지 못했습니다. 예전에 쓰던 성경읽기 비밀번호를 입력해 주세요.', []));
+      bibleNote.replaceChildren(panel('자동으로 들어가지 못했습니다. 예전에 쓰던 성경읽기 비밀번호를 입력해 주세요.', [], true));
     }, 2000);
   }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
 
