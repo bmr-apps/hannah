@@ -95,24 +95,30 @@ function sea() {
   return px;
 }
 
-function umbrella() {
+// 우산·양산: 머리 위 반원 지붕 + 오른손 쪽 손잡이. paint(x, y, d) 가 지붕 색을 정한다.
+function umbrella({ paint, edge, handle = '#57534e', squash = 1.4, frill = null, tip = edge }) {
   const px = [];
-  // 우산 지붕(머리 위 반원, 하늘색·노랑 줄무늬)
   const [cx, cy, r] = [12.5, 2.5, 7];
   for (let y = -3; y <= 2.5; y += 0.5) {
     for (let x = 5; x <= 20; x += 0.5) {
-      const d = Math.hypot(x + 0.25 - cx, (y + 0.25 - cy) * 1.4);
+      const d = Math.hypot(x + 0.25 - cx, (y + 0.25 - cy) * squash);
       if (d > r || y + 0.25 > cy) continue;
-      const stripe = Math.floor((x - 5) / 2.5) % 2 ? '#fde047' : '#38bdf8';
-      px.push([x, y, d > r - 0.6 ? '#0369a1' : stripe, 0.5]);
+      px.push([x, y, d > r - 0.6 ? edge : paint(x, y, d), 0.5]);
     }
   }
-  px.push([12.25, -3.5, '#0369a1', 0.5]);
-  // 손잡이 막대(오른손 쪽으로)
-  for (let y = 2.5; y <= 13; y += 0.5) px.push([17, y, '#57534e', 0.5]);
-  px.push([16.5, 13.5, '#57534e', 0.5], [16, 13.5, '#57534e', 0.5], [15.75, 13, '#57534e', 0.5]);
+  if (frill) {
+    // 양산 가장자리 레이스(물결)
+    for (let x = 5.5; x <= 19.5; x += 0.5) {
+      px.push([x, 3, frill, 0.5]);
+      if (Math.round(x * 2) % 3 === 0) px.push([x, 3.5, frill, 0.5]);
+    }
+  }
+  px.push([12.25, -3.5, tip, 0.5]);
+  for (let y = 2.5; y <= 13; y += 0.5) px.push([17, y, handle, 0.5]);
+  px.push([16.5, 13.5, handle, 0.5], [16, 13.5, handle, 0.5], [15.75, 13, handle, 0.5]);
   return px;
 }
+const RAINBOW = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#8b5cf6'];
 
 function sunglasses() {
   const px = [];
@@ -135,7 +141,14 @@ export const SEASON_PIXELS = {
   spring_butterfly: butterflies(),
   summer_rainbow: rainbow(),
   summer_sea: sea(),
-  summer_umbrella: umbrella(),
+  summer_umbrella: umbrella({ edge: '#0369a1', paint: (x) => (Math.floor((x - 5) / 2.5) % 2 ? '#fde047' : '#38bdf8') }),
+  summer_umbrella_rainbow: umbrella({ edge: '#475569', paint: (x) => RAINBOW[Math.min(5, Math.floor((x - 5) / 2.5))] }),
+  summer_umbrella_dots: umbrella({ edge: '#991b1b', handle: '#7f1d1d',
+    paint: (x, y) => ((Math.round(x * 2) % 5 === 0 && Math.round(y * 2) % 3 === 0) ? '#ffffff' : '#ef4444') }),
+  summer_umbrella_clear: umbrella({ edge: '#7dd3fc', handle: '#94a3b8', tip: '#0284c7',
+    paint: (x, y, d) => (d > 5.6 ? '#e0f2fe' : (Math.round(x * 2) % 5 === 0 ? '#bae6fd' : '#f0f9ff')) }),
+  spring_parasol: umbrella({ edge: '#ec4899', handle: '#f9a8d4', tip: '#db2777', squash: 1.8, frill: '#f9a8d4',
+    paint: (x, y) => ((Math.round(x * 2) % 6 === 0 && Math.round(y * 2) % 2 === 0) ? '#ffffff' : '#fbcfe8') }),
   autumn_maple_tree: blobTree({ leaf: '#f97316', dark: '#dc2626', light: '#facc15', trunk: '#6b3f22', trunkLight: '#8a5530', fall: '#ea580c' }),
 };
 

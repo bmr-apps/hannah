@@ -97,6 +97,13 @@ export const SHOP = [
         "name": "팔랑팔랑 나비",
         "price": 7,
         "desc": "찰스 곁을 날아다니는 나비 두 마리"
+      },
+      {
+        "id": "spring_parasol",
+        "slot": "hold",
+        "name": "레이스 양산",
+        "price": 10,
+        "desc": "봄볕을 가려 주는 분홍 레이스 양산"
       }
     ]
   },
@@ -130,6 +137,27 @@ export const SHOP = [
         "name": "멋쟁이 선글라스",
         "price": 6,
         "desc": "여름 햇살도 끄떡없는 까만 선글라스"
+      },
+      {
+        "id": "summer_umbrella_rainbow",
+        "slot": "hold",
+        "name": "무지개 우산",
+        "price": 10,
+        "desc": "일곱 빛깔 줄무늬 우산"
+      },
+      {
+        "id": "summer_umbrella_dots",
+        "slot": "hold",
+        "name": "빨간 물방울 우산",
+        "price": 9,
+        "desc": "하얀 물방울무늬가 콕콕 박힌 빨간 우산"
+      },
+      {
+        "id": "summer_umbrella_clear",
+        "slot": "hold",
+        "name": "투명 비닐우산",
+        "price": 7,
+        "desc": "장맛비도 훤히 보이는 투명 우산"
       }
     ]
   },
