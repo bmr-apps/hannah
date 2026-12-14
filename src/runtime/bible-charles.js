@@ -7,8 +7,18 @@
 //   1~2장 → 그대로(5단계였다면 4단계로)
 //   3~4장 → 한 단계 올라감(4단계는 그대로, 5단계였다면 4단계로)
 //   5장 이상 → 한 단계 올라감(최고 5단계)
-import { onValue, ref } from './rtdb.js';
-import { CHARLES_PIXELS } from './charles-data.js';
+import { onValue, ref, set } from './rtdb.js';
+import { renderSimplePixelGrid, getAccessoryIconSvg } from './charles/charles-pixel.js';
+import { SHOP } from './charles/shop-items.js';
+
+// 달란트(자동 계산, 저장하지 않음):
+//   1장 이상 읽은 날 하루마다 1 · 연속으로 읽은 날이 3일째·6일째…마다 1 · 7일째·14일째…마다 2 · 한 권을 다 읽을 때마다 1
+// 쓴 달란트 = 산 아이템 값의 합. 산 아이템과 입은 아이템만 bibleReading/<이름>/charles 에 저장한다.
+const BOOK_CHAPTERS = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,
+  28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
+const ITEMS = Object.fromEntries(SHOP.flatMap((g) => g.items.map((i) => [i.id, i])));
+const TREE = { stage: 5, topper: 'star', garland: 'warm', pot: 'gifts',
+  slots: ['red_ball', 'gold_ball', 'candy_cane', 'sock', 'gold_bell', 'gingerbread', 'red_ball', 'mini_charles'] };
 
 const STAGES = {
   1: { name: '배고픈 찰스', desc: '말씀이 고픈 아기 찰스',
@@ -34,6 +44,25 @@ export function dailyCounts(books) {
     if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) counts[date] = (counts[date] || 0) + 1;
   }));
   return counts;
+}
+
+export function talentsFrom(books, counts) {
+  const days = Object.keys(counts).filter((d) => counts[d] > 0).sort();
+  let perDay = days.length, streak = 0, streakBonus = 0, prev = null;
+  for (const d of days) {
+    streak = prev && addDays(prev, 1) === d ? streak + 1 : 1;
+    if (streak % 3 === 0) streakBonus += 1;
+    if (streak % 7 === 0) streakBonus += 2;
+    prev = d;
+  }
+  let bookBonus = 0;
+  const vals = (v) => (Array.isArray(v) ? v : Object.values(v ?? {}));
+  const entries = Array.isArray(books) ? books.map((v, i) => [i, v]) : Object.entries(books ?? {});
+  for (const [idx, chapters] of entries) {
+    const need = BOOK_CHAPTERS[Number(idx)];
+    if (need && vals(chapters).filter(Boolean).length >= need) bookBonus += 1;
+  }
+  return { perDay, streakBonus, bookBonus, total: perDay + streakBonus + bookBonus };
 }
 
 export function stageFrom(counts, today = dayStr(new Date())) {
@@ -64,24 +93,18 @@ function forecast(stage, todayRead) {
     : { cls: 'text-gray-700', text: `${3 - todayRead}장 더 읽으면 내일 ${stage + 1}단계로 자라요 🌱` };
 }
 
-const SVG = 'http://www.w3.org/2000/svg';
-function sheepSvg(stage) {
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '2 1 20 19');
-  svg.setAttribute('shape-rendering', 'crispEdges');
-  svg.setAttribute('class', 'w-28 h-28 shrink-0');
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', `${stage}단계 찰스`);
-  for (const [x, y, c] of CHARLES_PIXELS[stage] ?? []) {
-    const r = document.createElementNS(SVG, 'rect');
-    r.setAttribute('x', x); r.setAttribute('y', y);
-    r.setAttribute('width', 1); r.setAttribute('height', 1);
-    r.setAttribute('fill', c);
-    svg.append(r);
-  }
-  return svg;
+function svgFrom(markup, cls) {
+  const t = document.createElement('template');
+  t.innerHTML = markup.trim();
+  const svg = t.content.querySelector('svg');
+  if (svg) svg.setAttribute('class', cls);
+  return svg ?? document.createElement('span');
 }
-
+function sheep(stage, eq) {
+  const equipped = { ...eq };
+  if (equipped.back === 'back_my_christmas_tree') equipped._treeConfig = TREE;
+  return svgFrom(renderSimplePixelGrid(stage, 9, 'charles-static', equipped), 'w-36 h-auto shrink-0');
+}
 function el(tag, cls, text) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -95,15 +118,84 @@ export function setupBibleCharles() {
   const anchor = document.getElementById('bibleProgressCard');
   if (!dash || !welcome || !anchor) return;
 
-  const card = el('div', 'mb-5 p-4 bg-green-50 border-2 border-green-300 rounded-xl flex flex-wrap sm:flex-nowrap items-center gap-4');
+  const card = el('div', 'mb-5 p-4 bg-green-50 border-2 border-green-300 rounded-xl');
   card.id = 'hannahCharlesCard';
   anchor.before(card);
 
   let user = null;
-  let unsubscribe = null;
+  let unsubs = [];
   let books = null;
+  let mine = { inv: [], eq: {} };
+  let shopOpen = false;
+  let talk = 0;
+
+  const spent = () => mine.inv.reduce((sum, id) => sum + (ITEMS[id]?.price ?? 0), 0);
+
+  async function save(next) {
+    const before = mine;
+    mine = next;
+    render();
+    try {
+      await set(ref(null, `bibleReading/${user}/charles`), { inv: next.inv, eq: next.eq });
+    } catch (e) {
+      mine = before;
+      render();
+      alert('저장하지 못했습니다. 잠시 뒤 다시 해 주세요.');
+    }
+  }
+
+  function buy(item, balance) {
+    if (mine.inv.includes(item.id)) return;
+    if (balance < item.price) { alert(`달란트가 ${item.price - balance}개 부족해요. 말씀을 더 읽고 다시 와 주세요! 📖`); return; }
+    if (!confirm(`${item.name}을(를) ${item.price}달란트에 살까요?`)) return;
+    save({ inv: [...mine.inv, item.id], eq: { ...mine.eq, [item.slot]: item.id } });
+  }
+  function toggleWear(item) {
+    const eq = { ...mine.eq };
+    if (eq[item.slot] === item.id) delete eq[item.slot]; else eq[item.slot] = item.id;
+    save({ inv: mine.inv, eq });
+  }
+
+  function shopPanel(balance) {
+    const box = el('div', 'mt-4 pt-4 border-t border-green-200 space-y-4');
+    box.append(el('p', 'text-xs text-gray-600',
+      '달란트 받는 법: 1장 이상 읽은 날마다 1 · 연속으로 읽어 3일째가 될 때마다 1 · 7일째가 될 때마다 2 · 한 권을 다 읽을 때마다 1'));
+    for (const g of SHOP) {
+      const sec = el('div');
+      sec.append(el('h4', 'text-sm font-bold text-green-900 mb-2', g.group));
+      const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-2');
+      for (const item of g.items) {
+        const owned = mine.inv.includes(item.id);
+        const worn = mine.eq[item.slot] === item.id;
+        const cell = el('div', `flex items-center gap-2 p-2 rounded-lg border ${worn ? 'border-green-500 bg-green-100' : 'border-gray-200 bg-white'}`);
+        cell.title = item.desc ?? '';
+        const icon = el('div', 'w-12 h-12 shrink-0 flex items-center justify-center bg-gray-50 rounded');
+        icon.append(svgFrom(getAccessoryIconSvg(item.id) || '', 'w-10 h-10'));
+        const info = el('div', 'min-w-0 flex-1');
+        info.append(el('div', 'text-xs font-bold text-gray-800 break-words', item.name));
+        const btn = el('button', 'mt-1 px-2 py-0.5 text-xs font-bold rounded');
+        btn.type = 'button';
+        if (!owned) {
+          btn.textContent = `🪙 ${item.price}`;
+          btn.className += balance >= item.price ? ' bg-yellow-400 text-yellow-900 hover:bg-yellow-300' : ' bg-gray-200 text-gray-500';
+          btn.addEventListener('click', () => buy(item, balance));
+        } else {
+          btn.textContent = worn ? '벗기' : '입기';
+          btn.className += worn ? ' bg-white text-green-700 border border-green-400' : ' bg-green-600 text-white hover:bg-green-700';
+          btn.addEventListener('click', () => toggleWear(item));
+        }
+        info.append(btn);
+        cell.append(icon, info);
+        grid.append(cell);
+      }
+      sec.append(grid);
+      box.append(sec);
+    }
+    return box;
+  }
 
   function render() {
+    if (!user) { card.replaceChildren(); return; }
     const counts = dailyCounts(books);
     const today = dayStr(new Date());
     const stage = stageFrom(counts, today);
@@ -111,15 +203,27 @@ export function setupBibleCharles() {
     const todayRead = counts[today] || 0;
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     const f = forecast(stage, todayRead);
+    const t = talentsFrom(books, counts);
+    const balance = t.total - spent();
 
+    const top = el('div', 'flex flex-wrap sm:flex-nowrap items-center gap-4');
     const text = el('div', 'flex-1 min-w-0 space-y-1');
     const title = el('div', 'flex flex-wrap items-baseline gap-2');
     title.append(el('span', 'text-lg font-bold text-green-900', info.name), el('span', 'text-xs font-bold text-white bg-green-600 rounded px-2 py-0.5', `${stage}단계`));
-    const bubble = el('div', 'text-sm bg-white border border-green-200 rounded-lg px-3 py-2 text-gray-800', info.talk[Math.floor(Math.random() * info.talk.length)]);
+    const bubble = el('div', 'text-sm bg-white border border-green-200 rounded-lg px-3 py-2 text-gray-800', info.talk[talk % info.talk.length]);
     const stats = el('div', 'text-sm text-gray-600', `오늘 읽은 장: ${todayRead}장 · 지금까지 ${total}장`);
     const tip = el('div', `text-sm font-medium ${f.cls}`, f.text);
-    text.append(title, bubble, stats, tip);
-    card.replaceChildren(sheepSvg(stage), text);
+    const money = el('div', 'flex flex-wrap items-center gap-2 pt-1');
+    money.append(el('span', 'text-sm font-bold text-yellow-800 bg-yellow-100 border border-yellow-300 rounded-full px-3 py-1', `🪙 ${balance} 달란트`));
+    money.lastChild.title = `읽은 날 ${t.perDay} + 연속 보너스 ${t.streakBonus} + 완독 ${t.bookBonus} − 쓴 달란트 ${spent()}`;
+    const shopBtn = el('button', 'text-sm font-bold px-3 py-1 rounded-full bg-green-600 text-white hover:bg-green-700', shopOpen ? '닫기' : '🛍️ 상점 · 옷장');
+    shopBtn.type = 'button';
+    shopBtn.addEventListener('click', () => { shopOpen = !shopOpen; render(); });
+    money.append(shopBtn);
+    text.append(title, bubble, stats, tip, money);
+    top.append(sheep(stage, mine.eq), text);
+    card.replaceChildren(top);
+    if (shopOpen) card.append(shopPanel(balance));
   }
 
   function follow() {
@@ -128,12 +232,22 @@ export function setupBibleCharles() {
     const next = m ? m[1].replace(/^\d/, '') : null; // 원래 화면과 같은 키(학년 숫자 뺀 이름)
     if (next === user) return;
     user = next;
-    unsubscribe?.();
-    unsubscribe = null;
-    if (!user) return;
+    for (const u of unsubs) u();
+    unsubs = [];
     books = null;
+    mine = { inv: [], eq: {} };
+    shopOpen = false;
+    talk = Math.floor(Math.random() * 10);
     render();
-    unsubscribe = onValue(ref(null, `bibleReading/${user}/books`), (snap) => { books = snap.val(); render(); });
+    if (!user) return;
+    unsubs.push(onValue(ref(null, `bibleReading/${user}/books`), (snap) => { books = snap.val(); render(); }));
+    unsubs.push(onValue(ref(null, `bibleReading/${user}/charles`), (snap) => {
+      const v = snap.val() ?? {};
+      const inv = (Array.isArray(v.inv) ? v.inv : Object.values(v.inv ?? {})).filter((id) => ITEMS[id]);
+      const eq = Object.fromEntries(Object.entries(v.eq ?? {}).filter(([slot, id]) => ITEMS[id]?.slot === slot && inv.includes(id)));
+      mine = { inv, eq };
+      render();
+    }));
   }
 
   new MutationObserver(follow).observe(dash, { attributes: true, attributeFilter: ['class'] });
