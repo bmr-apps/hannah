@@ -174,7 +174,7 @@ export function setupBibleCharles() {
   const card = el('div', 'mb-5 p-4 bg-green-50 border-2 border-green-300 rounded-xl');
   card.id = 'hannahCharlesCard';
   anchor.before(card);
-  const classBox = el('div', 'mb-4 p-3 bg-white border border-blue-100 rounded-xl');
+  const classBox = el('div', 'mb-4 p-3 bg-violet-50 border-2 border-violet-300 rounded-xl');
   classBox.id = 'hannahClassBox';
   card.before(classBox);
   let roster = [];
@@ -221,7 +221,7 @@ export function setupBibleCharles() {
   function renderClass() {
     if (!user) { classBox.replaceChildren(); return; }
     const head = el('div', 'flex flex-wrap items-center gap-2');
-    head.append(el('span', 'text-sm font-bold text-gray-700 mr-1', '🐑 친구 응원하기 (전교생)'));
+    head.append(el('span', 'text-sm font-bold text-violet-900 mr-1', '🐑 친구 응원하기 (전교생)'));
     for (const g of groups()) {
       const b = el('button', `px-3 py-1 text-sm font-bold rounded-full border ${openGroup === g ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'}`, g);
       b.type = 'button';
@@ -331,7 +331,7 @@ export function setupBibleCharles() {
       if (!st.always) {
         const when = `${st.months.join('·')}월`;
         head.append(el('span', `text-xs ${st.open ? 'text-green-700' : 'text-gray-500'}`, st.open
-          ? `지금 판매 중 · ${when}에만 열려요 (해마다 다른 절반이 나와요)`
+          ? `지금 판매 중 · ${when}에만 열려요${isTester ? ' (관리자 안내: 짝수·홀수 해마다 다른 절반이 나와요)' : ''}`
           : `${when}에 열려요${isTester ? ' · 테스트 계정이라 모두 보여요' : ''}`));
       }
       sec.append(head);
@@ -429,7 +429,7 @@ export function setupBibleCharles() {
     const money = el('div', 'flex flex-wrap items-center gap-2 pt-1');
     money.append(el('span', 'text-sm font-bold text-yellow-800 bg-yellow-100 border border-yellow-300 rounded-full px-3 py-1', `🪙 ${balance} 달란트`));
     money.lastChild.title = `읽은 날 ${t.perDay} + 연속 보너스 ${t.streakBonus} + 완독 ${t.bookBonus} − 쓴 달란트 ${spent()}`;
-    const shopBtn = el('button', 'text-sm font-bold px-3 py-1 rounded-full bg-green-600 text-white hover:bg-green-700', shopOpen ? '닫기' : '🛍️ 상점 · 옷장');
+    const shopBtn = el('button', 'text-sm font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-700 border border-purple-300 hover:bg-purple-200', shopOpen ? '닫기' : '🛍️ 상점 · 옷장');
     shopBtn.type = 'button';
     shopBtn.addEventListener('click', () => { shopOpen = !shopOpen; trying = {}; render(); });
     money.append(shopBtn);
