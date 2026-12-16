@@ -133,10 +133,13 @@ export function setupIndexAdmin() {
   // 원래 로그아웃 버튼: 이 앱의 구글 로그인도 함께 끊는다(공용 컴퓨터 대비)
   document.getElementById('logoutBtn')?.addEventListener('click', () => { signOutHere(); status = { email: null, is_admin: false, is_developer: false }; });
 
-  if (takeIntent() === 'index') {
+  const intent = takeIntent();
+  if (intent === 'index') {
     if (status.is_admin) afterPageStarts(enter);
     else { form.classList.remove('hidden'); explain(); }
   }
+  // 성경읽기 화면에서 학생 구글 로그인을 했으면 돌아와서 성경읽기를 다시 연다
+  if (intent === 'bible') afterPageStarts(() => document.getElementById('biblePageBtn')?.click());
   if (status.is_admin) setupAdminTools(document.getElementById('adminDashboard'));
 }
 

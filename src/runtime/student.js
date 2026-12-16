@@ -152,7 +152,7 @@ export function setupIndexStudent() {
     grid.classList.add('hidden');
     hideBibleForm();
     bibleNote.replaceChildren(panel('🎓 성경읽기도 학교 구글 계정(학번@bmrschool.org)으로 로그인하면 바로 들어갈 수 있습니다.',
-      email ? [logoutBtn()] : [button('학생 구글 로그인', 'bg-violet-600 text-white', () => startGoogleLogin('student'))], true));
+      email ? [logoutBtn()] : [button('학생 구글 로그인', 'bg-violet-600 text-white', () => startGoogleLogin('bible'))], true));
     bibleNote.classList.remove('hidden');
     if (me?.unmatched) {
       bar.append(panel(`⚠️ ${email} 계정이 명단에 없습니다. 선생님께 알려 주세요.`, [logoutBtn()]));
