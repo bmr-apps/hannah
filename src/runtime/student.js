@@ -362,7 +362,7 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
 
   // 9학년(성경읽기 전용) 명단 직접 올리기: 전학생이나 반 편성이 바뀐 경우를 위해. 파일의 학생으로 9학년 명단을 바꾼다.
   const g9 = el('div', 'mt-4 pt-3 border-t border-gray-300');
-  g9.append(el('h4', 'font-bold text-sm mb-1', '🇵🇭 9학년(성경읽기 전용) 명단 직접 올리기'));
+  g9.append(el('h4', 'font-bold text-sm mb-1', '🌏 9학년(성경읽기 전용) 명단 직접 올리기'));
   g9.append(el('p', 'text-xs text-gray-600 mb-2',
     '보통은 새 학년도 명단을 올릴 때 8학년이 자동으로 옮겨지므로 필요 없습니다. 전학생이 있거나 반 편성이 바뀌었을 때만 쓰세요. ' +
     '엑셀 형식은 화·목 명단과 같습니다(학년·반·번호·이름·성별·학번). 학년 칸과 상관없이 모두 9학년으로 저장되고, 지금 9학년 명단은 이 파일로 바뀝니다.'));

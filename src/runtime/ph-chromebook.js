@@ -69,14 +69,33 @@ export function setupPhChromebook() {
   const btn82 = document.getElementById('cbClassBtn_8_2');
   if (btn82) {
     for (const cls of ['2', '1']) {
-      const b = el('button', btn82.className, `9-${cls}반 🇵🇭`);
+      const b = el('button', btn82.className, `9-${cls}반(필리핀)`);
       b.type = 'button';
       b.id = `cbClassBtn_9_${cls}`;
       b.addEventListener('click', () => window.selectChromebookClass?.('9', cls));
       btn82.after(b);
     }
+    // 9학년 명단이 생기기 전(새 학년도 전)에는 9학년 반 버튼을 숨긴다. 9학년이 있는 반만 보인다.
+    // (원래 코드가 반 버튼의 class 를 통째로 바꾸므로 hidden 속성으로 숨긴다)
+    const sync9 = () => {
+      for (const cls of ['1', '2']) {
+        const b = document.getElementById(`cbClassBtn_9_${cls}`);
+        if (b) b.hidden = !roster9.some((s) => String(s.class || '0') === cls);
+      }
+    };
+    listeners.push(sync9);
+    sync9();
   }
-  watchRelabel(document.getElementById('chromebookPanel'), () => String(window.__hannahCbActive?.()?.grade) === '9');
+  const cbAdmin = document.getElementById('chromebookPanel');
+  watchRelabel(cbAdmin, () => String(window.__hannahCbActive?.()?.grade) === '9');
+  if (cbAdmin) new MutationObserver(() => {
+    if (String(window.__hannahCbActive?.()?.grade) !== '9') return;
+    for (const n of cbAdmin.querySelectorAll('div, p')) {
+      if (n.children.length === 0 && n.textContent.includes('인원체크에서 명단을 업로드해주세요')) {
+        n.textContent = '9학년 명단이 아직 없습니다. 새 학년도 명단을 올릴 때 8학년이 옮겨지거나, admin 메뉴의 "9학년 명단 직접 올리기"로 넣을 수 있어요.';
+      }
+    }
+  }).observe(cbAdmin, { childList: true, subtree: true });
 
   setupTimeSettings(listeners);
   setupPhStatusTab(listeners);
@@ -96,7 +115,7 @@ function setupTimeSettings(listeners) {
   const left = el('div', 'space-y-5');
   for (const b of [cb, regular, evening]) { b.classList.add('bg-white', 'rounded-lg', 'p-3', 'border'); left.append(b); }
   const right = el('div', 'bg-orange-50 border-2 border-orange-300 rounded-lg p-3 self-start');
-  right.append(el('h4', 'font-semibold mb-2 text-orange-700', '🇵🇭 9학년 크롬북 — 저녁1교시, 저녁2교시'));
+  right.append(el('h4', 'font-semibold mb-2 text-orange-700', '🌏 9학년 크롬북 — 저녁1교시, 저녁2교시'));
   right.append(el('label', 'block text-sm mb-1', '시작 시간 (필리핀 시간)'));
   const s = el('input', 'w-full px-3 py-2 border border-orange-300 rounded mb-3'); s.type = 'time'; s.id = 'cb9Start';
   right.append(s);
@@ -126,7 +145,7 @@ function setupPhStatusTab(listeners) {
   if (!cbTab || !cbPanel) return;
   const inactive = 'px-4 py-2 text-sm font-bold rounded-t-lg bg-white text-orange-600 border border-orange-300';
   const active = 'px-4 py-2 text-sm font-bold rounded-t-lg bg-orange-500 text-white';
-  const tab = el('button', inactive, '🇵🇭 필리핀 크롬북');
+  const tab = el('button', inactive, '🌏 필리핀 크롬북');
   tab.type = 'button';
   tab.id = 'hannahPhCbTab';
   cbTab.after(tab);
@@ -174,7 +193,7 @@ function setupPhStatusTab(listeners) {
     if (!open) return;
     const students = [...roster9].sort((a, b) => String(a.class).localeCompare(String(b.class)) || Number(a.number) - Number(b.number));
     const head = el('div', 'mb-3 p-3 bg-orange-50 border border-orange-200 rounded-lg text-sm text-orange-800');
-    head.textContent = `🇵🇭 ${dateKey} (필리핀 날짜) · 9학년 ${students.length}명 · 신청 가능 ${window9.start} ~ ${window9.end} (필리핀 시간)` +
+    head.textContent = `🌏 ${dateKey} (필리핀 날짜) · 9학년 ${students.length}명 · 신청 가능 ${window9.start} ~ ${window9.end} (필리핀 시간)` +
       (isOpenPh(window9.start, window9.end) ? ' · 지금 신청 가능' : ' · 지금은 신청 시간이 아님');
     const parts = [head];
     if (!students.length) parts.push(el('p', 'text-sm text-gray-500 py-6 text-center', '9학년(성경읽기 전용) 명단이 아직 없습니다. 새 학년도 명단을 올리면 생깁니다.'));
