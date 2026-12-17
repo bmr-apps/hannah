@@ -18,8 +18,10 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 const toMin = (hhmm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
 // 필리핀 지금(UTC+8): 기기 시계가 어느 나라에 맞춰져 있어도 같다
-export function phNow(ms = Date.now()) {
-  const d = new Date(ms + 8 * 3600e3);
+// 이동수업 현지 시간대(UTC 기준 몇 시간). 관리자 시간 설정에서 고른다. 처음 값은 필리핀(UTC+8).
+const DEFAULT_OFFSET = 8;
+export function phNow(ms = Date.now(), offset = window9?.utcOffset ?? DEFAULT_OFFSET) {
+  const d = new Date(ms + Number(offset) * 3600e3);
   return { minutes: d.getUTCHours() * 60 + d.getUTCMinutes(), dateKey: d.toISOString().slice(0, 10), hhmm: d.toISOString().slice(11, 16) };
 }
 export function isOpenPh(start, end, ms) {
@@ -69,7 +71,7 @@ export function setupPhChromebook() {
   const btn82 = document.getElementById('cbClassBtn_8_2');
   if (btn82) {
     for (const cls of ['2', '1']) {
-      const b = el('button', btn82.className, `9-${cls}반(필리핀)`);
+      const b = el('button', btn82.className, `9-${cls}반(이동수업)`);
       b.type = 'button';
       b.id = `cbClassBtn_9_${cls}`;
       b.addEventListener('click', () => window.selectChromebookClass?.('9', cls));
@@ -101,7 +103,7 @@ export function setupPhChromebook() {
   setupPhStatusTab(listeners);
 }
 
-// ── 시간 설정: 왼쪽 6·7·8학년 크롬북 / 강의실 9·10교시 / 강의실 저녁, 오른쪽 9학년 크롬북(필리핀 시간)
+// ── 시간 설정: 왼쪽 6·7·8학년 크롬북 / 강의실 9·10교시 / 강의실 저녁, 오른쪽 9학년 크롬북(현지 시간)
 function setupTimeSettings(listeners) {
   const panel = document.getElementById('timeSettingsPanel');
   const grid = panel?.querySelector('.grid');
@@ -115,24 +117,40 @@ function setupTimeSettings(listeners) {
   const left = el('div', 'space-y-5');
   for (const b of [cb, regular, evening]) { b.classList.add('bg-white', 'rounded-lg', 'p-3', 'border'); left.append(b); }
   const right = el('div', 'bg-orange-50 border-2 border-orange-300 rounded-lg p-3 self-start');
-  right.append(el('h4', 'font-semibold mb-2 text-orange-700', '🌏 9학년 크롬북 — 저녁1교시, 저녁2교시'));
-  right.append(el('label', 'block text-sm mb-1', '시작 시간 (필리핀 시간)'));
+  right.append(el('h4', 'font-semibold mb-2 text-orange-700', '🌏 9학년(이동수업) 크롬북 — 저녁1교시, 저녁2교시'));
+  right.append(el('label', 'block text-sm mb-1', '시작 시간 (현지 시간)'));
   const s = el('input', 'w-full px-3 py-2 border border-orange-300 rounded mb-3'); s.type = 'time'; s.id = 'cb9Start';
   right.append(s);
-  right.append(el('label', 'block text-sm mb-1', '마감 시간 (필리핀 시간)'));
+  right.append(el('label', 'block text-sm mb-1', '마감 시간 (현지 시간)'));
   const e = el('input', 'w-full px-3 py-2 border border-orange-300 rounded'); e.type = 'time'; e.id = 'cb9End';
   right.append(e);
+  right.append(el('label', 'block text-sm mb-1 mt-3', '현지 시간대'));
+  const tz = el('select', 'w-full px-3 py-2 border border-orange-300 rounded bg-white');
+  tz.id = 'cb9Offset';
+  const ZONES = [[7, '태국·베트남·인도네시아(자카르타)'], [8, '필리핀·싱가포르·말레이시아·중국·대만'], [9, '한국·일본'], [10, '호주(시드니, 겨울)·괌'],
+    [5.5, '인도'], [3, '튀르키예'], [1, '중부 유럽'], [0, '영국'], [-5, '미국 동부'], [-8, '미국 서부']];
+  for (const [off, where] of ZONES) {
+    const o = el('option', null, `UTC${off >= 0 ? '+' : ''}${off} · ${where}`);
+    o.value = String(off);
+    tz.append(o);
+  }
+  right.append(tz);
   const now = el('p', 'text-xs text-gray-500 mt-2');
-  right.append(el('p', 'text-xs text-gray-500 mt-2', '필리핀은 한국보다 1시간 늦습니다. 이 시간 외에는 9학년이 크롬북을 신청할 수 없습니다.'), now);
+  right.append(el('p', 'text-xs text-gray-500 mt-2', '시작·마감 시간은 위에서 고른 현지 시간 기준입니다. 이 시간 외에는 9학년이 크롬북을 신청할 수 없습니다.'), now);
   grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-6';
   grid.replaceChildren(left, right);
 
-  const fill = () => { s.value = window9.start; e.value = window9.end; now.textContent = `지금 필리핀 시간: ${phNow().hhmm}`; };
+  const fill = () => {
+    s.value = window9.start; e.value = window9.end;
+    tz.value = String(window9.utcOffset ?? DEFAULT_OFFSET);
+    now.textContent = `지금 현지 시간: ${phNow().hhmm}`;
+  };
+  tz.addEventListener('change', () => { now.textContent = `고른 시간대의 지금 시각: ${phNow(Date.now(), Number(tz.value)).hhmm}`; });
   listeners.push(fill);
   fill();
   // 원래 "저장" 버튼이 6~8학년·강의실 시간을 저장할 때 9학년 시간도 함께 저장한다
   document.getElementById('saveTimeSettingsBtn')?.addEventListener('click', () => {
-    const v = { start: s.value || DEFAULT_WINDOW.start, end: e.value || DEFAULT_WINDOW.end };
+    const v = { start: s.value || DEFAULT_WINDOW.start, end: e.value || DEFAULT_WINDOW.end, utcOffset: Number(tz.value) };
     rtdbSet(['hannahSettings', 'grade9Chromebook'], v).catch((err) => alert('9학년 크롬북 시간을 저장하지 못했습니다: ' + err.message));
   }, true);
 }
@@ -145,7 +163,7 @@ function setupPhStatusTab(listeners) {
   if (!cbTab || !cbPanel) return;
   const inactive = 'px-4 py-2 text-sm font-bold rounded-t-lg bg-white text-orange-600 border border-orange-300';
   const active = 'px-4 py-2 text-sm font-bold rounded-t-lg bg-orange-500 text-white';
-  const tab = el('button', inactive, '🌏 필리핀 크롬북');
+  const tab = el('button', inactive, '🌏 이동수업 크롬북');
   tab.type = 'button';
   tab.id = 'hannahPhCbTab';
   cbTab.after(tab);
@@ -193,10 +211,10 @@ function setupPhStatusTab(listeners) {
     if (!open) return;
     const students = [...roster9].sort((a, b) => String(a.class).localeCompare(String(b.class)) || Number(a.number) - Number(b.number));
     const head = el('div', 'mb-3 p-3 bg-orange-50 border border-orange-200 rounded-lg text-sm text-orange-800');
-    head.textContent = `🌏 ${dateKey} (필리핀 날짜) · 9학년 ${students.length}명 · 신청 가능 ${window9.start} ~ ${window9.end} (필리핀 시간)` +
+    head.textContent = `🌏 ${dateKey} (현지 날짜) · 9학년 ${students.length}명 · 신청 가능 ${window9.start} ~ ${window9.end} (현지 시간)` +
       (isOpenPh(window9.start, window9.end) ? ' · 지금 신청 가능' : ' · 지금은 신청 시간이 아님');
     const parts = [head];
-    if (!students.length) parts.push(el('p', 'text-sm text-gray-500 py-6 text-center', '9학년(성경읽기 전용) 명단이 아직 없습니다. 새 학년도 명단을 올리면 생깁니다.'));
+    if (!students.length) parts.push(el('p', 'text-sm text-gray-500 py-6 text-center', '9학년(이동수업) 명단이 아직 없습니다. 새 학년도 명단을 올리면 생깁니다.'));
     const returnList = students.filter((st) => returns[`9-${st.class || '0'}`]?.[`9_${st.class || '0'}_${st.number}`]);
     if (returnList.length) {
       const box = el('div', 'mb-3 p-3 bg-orange-50 border border-orange-300 rounded-lg text-xs');

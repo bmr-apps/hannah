@@ -57,7 +57,7 @@ export function setupIndexStudent() {
       relabelEvening(cbPanel);
       const info = document.getElementById('cbTimeInfo');
       const w = grade9Window();
-      const text = `신청 가능 시간: ${w.start} ~ ${w.end} (필리핀 시간)${w.open ? '' : ' (현재 신청 불가)'}`;
+      const text = `신청 가능 시간: ${w.start} ~ ${w.end} (현지 시간)${w.open ? '' : ' (현재 신청 불가)'}`;
       if (info && info.textContent !== text) {
         info.textContent = text;
         info.className = w.open ? 'text-cyan-600 text-xs mt-1' : 'text-red-500 text-xs mt-1 font-bold';
@@ -135,7 +135,7 @@ export function setupIndexStudent() {
     if (name && String(me.grade) === BIBLE_ONLY_GRADE) {
       // 9학년(필리핀): 성경읽기만 쓴다 — 강의실·크롬북 화면은 숨긴다
       const go = button('📖 성경읽기', 'bg-violet-600 text-white', () => document.getElementById('biblePageBtn')?.click());
-      bar.append(panel(`🎓 9학년 ${me.name} (${me.student_no}) 으로 로그인됨 — 크롬북(저녁1·2교시, 필리핀 시간)과 성경읽기를 이용할 수 있어요.`, [go, logoutBtn()]));
+      bar.append(panel(`🎓 9학년 ${me.name} (${me.student_no}) 으로 로그인됨 — 크롬북(저녁1·2교시, 현지 시간)과 성경읽기를 이용할 수 있어요.`, [go, logoutBtn()]));
       hideFields(name);
       for (const blk of bookingBlocks()) blk?.classList.add('!hidden');
       isGrade9 = true;
@@ -309,7 +309,7 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
   const info = el('p', 'text-sm text-gray-600 mb-2',
     '월·수 / 화·목 명단 엑셀에 "학번" 열(학년·반·번호·이름·성별·학번)이 있으면 명단을 올릴 때 학번도 함께 저장됩니다. ' +
     '학번은 서버에만 보관되고 학생 화면에는 로그인한 본인 정보만 보입니다. ' +
-    '새 학년도 명단을 올리면, 새 명단에 없는 8학년은 확인을 거쳐 9학년(성경읽기 전용)으로 옮겨집니다.');
+    '새 학년도 명단을 올리면, 새 명단에 없는 8학년은 확인을 거쳐 9학년(이동수업)으로 옮겨집니다.');
   const stats = el('div', 'text-sm text-gray-700');
   box.append(toggleRow, info, stats);
   host.append(box);
@@ -331,7 +331,7 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
     const missing = [...all.entries()].filter(([k]) => !linked.has(k)).map(([, s]) => `${s.grade}-${s.class || '?'}-${s.number || '?'} ${s.name}`);
     const bibleOnly = ids.filter((s) => String(s.grade) === BIBLE_ONLY_GRADE).length;
     stats.replaceChildren(el('p', null, `학번 연결: ${ids.length}명 · 명단 ${all.size}명 중 학번이 없는 학생 ${missing.length}명` +
-      ` · ${BIBLE_ONLY_GRADE}학년(성경읽기 전용) ${bibleOnly}명`));
+      ` · ${BIBLE_ONLY_GRADE}학년(이동수업) ${bibleOnly}명`));
     if (missing.length) {
       const d = el('details', 'mt-1');
       d.append(el('summary', 'cursor-pointer text-blue-700', '학번이 없는 학생 보기'), el('p', 'text-xs text-gray-600 mt-1', missing.join(', ')));
@@ -340,17 +340,17 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
   }
   refreshStats();
 
-  // 새 학년도 명단을 올렸을 때: 새 명단에 없는 8학년은 9학년(성경읽기 전용)이 된다.
+  // 새 학년도 명단을 올렸을 때: 새 명단에 없는 8학년은 9학년(이동수업)이 된다.
   // 학번은 그대로라 구글 로그인·성경읽기 기록이 이어진다. 9학년 명단(이름만)은 응원하기의 "9학년" 반에 쓰인다.
   async function promoteToBibleOnly(before, list) {
     const inNew = new Set(list.map((s) => s.student_no));
     const prevGrade = String(Number(BIBLE_ONLY_GRADE) - 1);
     const moving = before.filter((s) => String(s.grade) === prevGrade && !inNew.has(s.student_no));
     if (!moving.length || !list.some((s) => String(s.grade) === prevGrade)) return;
-    if (!confirm(`새 명단에 없는 ${prevGrade}학년 ${moving.length}명을 ${BIBLE_ONLY_GRADE}학년(성경읽기 전용)으로 옮길까요?\n` +
-      '학번과 성경읽기 기록은 그대로 이어지고, 이 학생들은 강의실·크롬북 화면 없이 성경읽기만 보게 됩니다.')) return;
+    if (!confirm(`새 명단에 없는 ${prevGrade}학년 ${moving.length}명을 ${BIBLE_ONLY_GRADE}학년(이동수업)으로 옮길까요?\n` +
+      '학번과 성경읽기 기록은 그대로 이어지고, 이 학생들은 강의실 신청 없이 크롬북(저녁1·2교시)과 성경읽기를 쓰게 됩니다.')) return;
     await setBibleOnly(moving.map((s) => ({ ...s, grade: BIBLE_ONLY_GRADE })));
-    status.textContent += ` · ${moving.length}명을 ${BIBLE_ONLY_GRADE}학년(성경읽기 전용)으로 옮겼습니다`;
+    status.textContent += ` · ${moving.length}명을 ${BIBLE_ONLY_GRADE}학년(이동수업)으로 옮겼습니다`;
   }
   async function setBibleOnly(rows) {
     if (rows.length) {
@@ -360,9 +360,9 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
     await setSetting('bibleOnlyRoster', rows.map(({ grade, class: c, number, name }) => ({ grade, class: c, number, name })));
   }
 
-  // 9학년(성경읽기 전용) 명단 직접 올리기: 전학생이나 반 편성이 바뀐 경우를 위해. 파일의 학생으로 9학년 명단을 바꾼다.
+  // 9학년(이동수업) 명단 직접 올리기: 전학생이나 반 편성이 바뀐 경우를 위해. 파일의 학생으로 9학년 명단을 바꾼다.
   const g9 = el('div', 'mt-4 pt-3 border-t border-gray-300');
-  g9.append(el('h4', 'font-bold text-sm mb-1', '🌏 9학년(성경읽기 전용) 명단 직접 올리기'));
+  g9.append(el('h4', 'font-bold text-sm mb-1', '🌏 9학년(이동수업) 명단 직접 올리기'));
   g9.append(el('p', 'text-xs text-gray-600 mb-2',
     '보통은 새 학년도 명단을 올릴 때 8학년이 자동으로 옮겨지므로 필요 없습니다. 전학생이 있거나 반 편성이 바뀌었을 때만 쓰세요. ' +
     '엑셀 형식은 화·목 명단과 같습니다(학년·반·번호·이름·성별·학번). 학년 칸과 상관없이 모두 9학년으로 저장되고, 지금 9학년 명단은 이 파일로 바뀝니다.'));
@@ -398,7 +398,7 @@ export function setupStudentAdmin(host, { loadXlsx, setSetting }) {
         list.push({ student_no: no, grade: BIBLE_ONLY_GRADE, class: String(r[1] ?? '').trim(), number: String(r[2] ?? '').trim(), name });
       }
       if (!list.length) { g9Status.textContent = '⚠️ 읽을 수 있는 학생(학번·이름)이 없습니다.'; return; }
-      if (!confirm(`9학년(성경읽기 전용) 명단을 이 파일의 ${list.length}명으로 바꿀까요?`)) { g9Status.textContent = '취소했습니다.'; return; }
+      if (!confirm(`9학년(이동수업) 명단을 이 파일의 ${list.length}명으로 바꿀까요?`)) { g9Status.textContent = '취소했습니다.'; return; }
       await setBibleOnly(list);
       g9Status.textContent = `✅ 9학년 ${list.length}명을 저장했습니다.`;
       setTimeout(refreshStats, 1000);
